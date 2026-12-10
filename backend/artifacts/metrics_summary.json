@@ -1,0 +1,417 @@
+{
+  "model_name": "XGBoost",
+  "model_version": "cicids2017-v1.0.0",
+  "dataset_source": "CIC-IDS2017-aligned synthetic benchmark",
+  "train_samples": 6720,
+  "test_samples": 1680,
+  "classes": [
+    "Botnet",
+    "BruteForce",
+    "DDoS",
+    "DoS",
+    "Normal",
+    "PortScan",
+    "WebAttack"
+  ],
+  "selected_metrics": {
+    "model_name": "XGBoost",
+    "accuracy": 0.9994,
+    "precision": 0.9994,
+    "recall": 0.9994,
+    "f1_score": 0.9994,
+    "false_positive_rate": 0.0,
+    "detection_latency_ms": 0.0095,
+    "confusion_matrix": [
+      [
+        66,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        168,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        202,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        235,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        773,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        134,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        101
+      ]
+    ]
+  },
+  "model_comparison": [
+    {
+      "model_name": "Logistic Regression",
+      "accuracy": 0.9714,
+      "precision": 0.9716,
+      "recall": 0.9714,
+      "f1_score": 0.9711,
+      "false_positive_rate": 0.0155,
+      "detection_latency_ms": 0.0005,
+      "confusion_matrix": [
+        [
+          67,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          149,
+          0,
+          0,
+          19,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          202,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          235,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          761,
+          7,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6,
+          128,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          8,
+          0,
+          90
+        ]
+      ]
+    },
+    {
+      "model_name": "Random Forest",
+      "accuracy": 0.9988,
+      "precision": 0.9988,
+      "recall": 0.9988,
+      "f1_score": 0.9988,
+      "false_positive_rate": 0.0,
+      "detection_latency_ms": 0.0096,
+      "confusion_matrix": [
+        [
+          67,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          168,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          202,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          235,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          773,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          134,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          99
+        ]
+      ]
+    },
+    {
+      "model_name": "XGBoost",
+      "accuracy": 0.9994,
+      "precision": 0.9994,
+      "recall": 0.9994,
+      "f1_score": 0.9994,
+      "false_positive_rate": 0.0,
+      "detection_latency_ms": 0.0095,
+      "confusion_matrix": [
+        [
+          66,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          168,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          202,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          235,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          773,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          134,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          101
+        ]
+      ]
+    }
+  ],
+  "global_shap": [
+    {
+      "feature": "idle_time",
+      "label": "Idle Time (s)",
+      "importance": 0.61723,
+      "normalized_pct": 14.61
+    },
+    {
+      "feature": "syn_flag_count",
+      "label": "SYN Flag Count",
+      "importance": 0.56526,
+      "normalized_pct": 13.38
+    },
+    {
+      "feature": "packet_count",
+      "label": "Total Packets",
+      "importance": 0.56277,
+      "normalized_pct": 13.32
+    },
+    {
+      "feature": "bytes_received",
+      "label": "Bytes Received (Bwd)",
+      "importance": 0.47725,
+      "normalized_pct": 11.29
+    },
+    {
+      "feature": "packets_per_sec",
+      "label": "Flow Packets / sec",
+      "importance": 0.42473,
+      "normalized_pct": 10.05
+    },
+    {
+      "feature": "active_time",
+      "label": "Active Time (s)",
+      "importance": 0.42443,
+      "normalized_pct": 10.04
+    },
+    {
+      "feature": "destination_port",
+      "label": "Destination Port",
+      "importance": 0.41764,
+      "normalized_pct": 9.88
+    },
+    {
+      "feature": "bytes_sent",
+      "label": "Bytes Sent (Fwd)",
+      "importance": 0.35184,
+      "normalized_pct": 8.33
+    },
+    {
+      "feature": "bytes_per_sec",
+      "label": "Flow Bytes / sec",
+      "importance": 0.16121,
+      "normalized_pct": 3.81
+    },
+    {
+      "feature": "flow_duration",
+      "label": "Flow Duration (s)",
+      "importance": 0.11397,
+      "normalized_pct": 2.7
+    },
+    {
+      "feature": "byte_ratio",
+      "label": "Fwd / Total Byte Ratio",
+      "importance": 0.10958,
+      "normalized_pct": 2.59
+    },
+    {
+      "feature": "protocol_num",
+      "label": "Protocol Code",
+      "importance": 0.0,
+      "normalized_pct": 0.0
+    }
+  ],
+  "framework_comparison": [
+    {
+      "stage": "1. Traditional ML IDS",
+      "classification_f1": 0.9994,
+      "explainability": "None (opaque label)",
+      "evidence_quality": "Raw score only",
+      "prioritization": "Flat alert queue",
+      "recommendation_quality": "Manual analyst lookup",
+      "investigation_latency_ms": 0.009
+    },
+    {
+      "stage": "2. ML IDS + SHAP",
+      "classification_f1": 0.9994,
+      "explainability": "Local & Global SHAP",
+      "evidence_quality": "Top feature attributions",
+      "prioritization": "Feature-weighted alert",
+      "recommendation_quality": "Manual action selection",
+      "investigation_latency_ms": 6.51
+    },
+    {
+      "stage": "3. Full NeuroShield (ML + SHAP + 7 Agents)",
+      "classification_f1": 0.9994,
+      "explainability": "SHAP + Agent Narrative",
+      "evidence_quality": "Correlated flow + SHAP + MITRE",
+      "prioritization": "Calibrated 0-100 risk & severity",
+      "recommendation_quality": "Human-gated playbook simulation",
+      "investigation_latency_ms": 48.0
+    }
+  ]
+}

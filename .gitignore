@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+frontend/node_modules/
+
+# builds
+dist/
+frontend/dist/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# python
+venv/
+backend/venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# database
+*.db
+*.sqlite
+*.sqlite3
+
+# logs / temp
+*.log
+.vite/
+coverage/
+.DS_Store
+Thumbs.db

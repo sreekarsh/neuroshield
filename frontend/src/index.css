@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    @apply box-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  }
+
+  input,
+  select,
+  textarea {
+    background-color: #0B1120;
+    color: #F1F5F9;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #64748B;
+  }
+
+  /* Prevent Chrome/Edge autofill from painting light/white backgrounds on dark inputs */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: #F1F5F9;
+    -webkit-box-shadow: 0 0 0 1000px #0B1120 inset;
+    transition: background-color 5000s ease-in-out 0s;
+    caret-color: #22D3EE;
+  }
+}
+
+@layer utilities {
+  .bg-cyber-grid {
+    background-image:
+      linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+}
