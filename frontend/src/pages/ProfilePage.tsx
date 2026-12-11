@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Activity,
   AlertTriangle,
@@ -99,7 +100,18 @@ interface AuditItem {
 }
 
 export default function ProfilePage() {
-  const [tab, setTab] = useState<TabId>('overview')
+  const [searchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [tab, setTab] = useState<TabId>(
+    initialTab === 'api-keys' || initialTab === 'security' ? initialTab : 'overview',
+  )
+
+  useEffect(() => {
+    const t = searchParams.get('tab')
+    if (t === 'api-keys' || t === 'security' || t === 'overview') {
+      setTab(t)
+    }
+  }, [searchParams])
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([])
   const [auditLogs, setAuditLogs] = useState<AuditItem[]>([])

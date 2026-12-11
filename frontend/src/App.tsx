@@ -12,6 +12,7 @@ import {
   FileText,
   HelpCircle,
   Hexagon,
+  KeyRound,
   LayoutDashboard,
   LifeBuoy,
   Lightbulb,
@@ -150,6 +151,16 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = themeMode
   }, [themeMode])
+
+  useEffect(() => {
+    const syncUser = () => setUser(readStoredUser())
+    window.addEventListener('storage', syncUser)
+    window.addEventListener('neuroshield-user-updated', syncUser)
+    return () => {
+      window.removeEventListener('storage', syncUser)
+      window.removeEventListener('neuroshield-user-updated', syncUser)
+    }
+  }, [])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -304,7 +315,6 @@ export default function App() {
     <nav className="flex flex-col gap-0.5">
       {items.map((item) => {
         const active = isActive(location.pathname, item.href)
-        const showThreatPing = item.href === '/threats' && alerts.length > 0
         return (
           <button
             key={item.href}
@@ -312,44 +322,34 @@ export default function App() {
             title={collapsed ? item.label : undefined}
             onClick={() => navigate(item.href)}
             className={cn(
-              'group relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium tracking-[-0.01em] transition-all duration-150',
+              'group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium tracking-[-0.01em] transition-all duration-150',
               collapsed && 'justify-center px-2',
               active
-                ? 'text-white'
-                : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100',
+                ? 'border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.02] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100',
             )}
           >
-            {active && (
-              <motion.span
-                layoutId="sidebar-active-pill"
-                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                className="absolute inset-0 rounded-lg border border-sky-400/20 bg-sky-500/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-              />
+            {active && !collapsed && (
+              <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-sky-400 shadow-[0_0_8px_#38BDF8]" />
             )}
             <span
               className={cn(
                 'relative z-10 shrink-0 transition-colors duration-150',
                 active
-                  ? 'text-zinc-100'
-                  : 'text-slate-400 group-hover:text-zinc-200',
+                  ? 'text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.45)]'
+                  : 'text-zinc-500 group-hover:text-zinc-300',
               )}
             >
               {item.icon}
             </span>
             {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
-            {!collapsed && showThreatPing && (
-              <span className="relative z-10 ml-1 flex h-2 w-2 shrink-0" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
-              </span>
-            )}
             {!collapsed && item.badge && (
               <span
                 className={cn(
-                  'relative z-10 ml-auto rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                  'relative z-10 ml-auto rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
                   item.tone === 'warning'
-                    ? 'border-amber-500/25 bg-amber-500/15 text-amber-400'
-                    : 'border-rose-500/25 bg-rose-500/15 text-rose-400',
+                    ? 'border-amber-500/30 bg-amber-500/15 text-amber-400'
+                    : 'border-rose-500/30 bg-rose-500/15 text-rose-400',
                 )}
               >
                 {item.badge}
@@ -400,13 +400,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setTenantOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded-lg border border-white/[0.08] bg-[#111114]/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/15 hover:bg-[#111114]"
+                className="flex h-8 w-full items-center justify-between rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/15 hover:bg-white/[0.05]"
               >
                 <span className="flex items-center gap-2 truncate">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  </span>
                   <span className="truncate font-mono text-[11px]">{tenant}</span>
                 </span>
-                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform', tenantOpen && 'rotate-180')} />
+                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform', tenantOpen && 'rotate-180')} />
               </button>
               {tenantOpen && (
                 <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-lg border border-white/10 bg-[#111114] p-1 shadow-xl">
@@ -442,13 +445,13 @@ export default function App() {
                 setCmdQuery('')
                 setCmdOpen(true)
               }}
-              className="flex w-full items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5 text-xs text-slate-400 transition-colors hover:border-white/15 hover:bg-white/[0.04] hover:text-slate-200"
+              className="flex w-full items-center justify-between rounded-lg border border-white/[0.07] bg-white/[0.02] px-2.5 py-1.5 text-xs text-zinc-400 transition-all hover:border-sky-500/40 hover:bg-white/[0.04] hover:text-zinc-200 hover:ring-2 hover:ring-sky-500/10"
             >
               <span className="flex items-center gap-2 truncate">
-                <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                <Search className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
                 <span className="truncate">Search threats, IPs...</span>
               </span>
-              <kbd className="rounded border border-white/10 bg-[#111114] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 shadow-[0_1px_0_rgba(255,255,255,0.08)]">
                 ⌘K
               </kbd>
             </button>
@@ -470,19 +473,19 @@ export default function App() {
         )}
 
         {/* Scrollable Middle Navigation */}
-        <div className="flex-1 space-y-5 overflow-y-auto pr-0.5">
-          <div>
+        <div className="flex-1 space-y-4 overflow-y-auto pr-0.5">
+          <div className="border-t border-white/[0.06] pt-3">
             {!collapsed && (
-              <div className="px-3 pb-1.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              <div className="px-3 pb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
                 Monitoring
               </div>
             )}
             {renderNav(monitoringNav)}
           </div>
 
-          <div>
+          <div className="border-t border-white/[0.06] pt-3">
             {!collapsed && (
-              <div className="px-3 pb-1.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              <div className="px-3 pb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
                 Operations
               </div>
             )}
@@ -491,14 +494,14 @@ export default function App() {
         </div>
 
         {/* Pinned Bottom Utility Footer */}
-        <div className="mt-3 space-y-1 border-t border-white/5 pt-3">
+        <div className="mt-3 space-y-1 border-t border-white/[0.06] pt-3">
           {renderNav(utilityNav)}
           <button
             type="button"
             onClick={logout}
             title={collapsed ? 'Sign out' : undefined}
             className={cn(
-              'mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors duration-150 hover:bg-rose-500/10 hover:text-rose-400',
+              'mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-zinc-400 transition-colors duration-150 hover:bg-rose-500/[0.08] hover:text-rose-400',
               collapsed && 'justify-center px-2',
             )}
           >
@@ -906,6 +909,28 @@ export default function App() {
                     >
                       <UserIcon className="h-4 w-4 text-slate-400" />
                       <span>My Profile</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate('/profile?tab=api-keys')
+                        setProfileOpen(false)
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.04]"
+                    >
+                      <KeyRound className="h-4 w-4 text-slate-400" />
+                      <span>API Keys</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate('/profile?tab=security')
+                        setProfileOpen(false)
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.04]"
+                    >
+                      <ShieldAlert className="h-4 w-4 text-slate-400" />
+                      <span>Security &amp; Audit Logs</span>
                     </button>
                     <button
                       type="button"

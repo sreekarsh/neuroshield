@@ -193,6 +193,25 @@ export default function DashboardPage() {
       setReplayOffset(res.next_offset)
       setReplayFeed((prev) => [...res.events, ...prev].slice(0, 8))
 
+      const tickNormal = res.events.filter((e) => !e.is_malicious).length
+      const tickMalicious = res.events.filter((e) => e.is_malicious).length
+      const tickLabel = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              activity_series: [
+                ...prev.activity_series.slice(-11),
+                { label: tickLabel, normal: tickNormal, malicious: tickMalicious },
+              ],
+            }
+          : prev,
+      )
+
       let containedCount = 0
       if (autoContain) {
         for (const ev of res.events) {
@@ -502,6 +521,17 @@ export default function DashboardPage() {
               type="button"
               onClick={() => {
                 localStorage.setItem('neuroshield_dashboard_cleared', '1')
+                localStorage.setItem(
+                  'neuroshield_clear_baseline',
+                  JSON.stringify({
+                    total_events: data?.total_events ?? 0,
+                    normal_events: data?.normal_events ?? 0,
+                    malicious_events: data?.malicious_events ?? 0,
+                    active_incidents: data?.active_incidents ?? 0,
+                    resolved_incidents: data?.resolved_incidents ?? 0,
+                  }),
+                )
+                offsetRef.current = 0
                 setReplayState('stopped')
                 setReplayFeed([])
                 setReplayOffset(0)
@@ -568,14 +598,26 @@ export default function DashboardPage() {
           ))}
         </div>
       ) : (
-        <SecurityKpiGrid
-          simulatedFlows={data?.total_events ?? 0}
-          simulatedMalicious={data?.malicious_events ?? 0}
-          simulatedIncidents={data?.active_incidents ?? 0}
-          simulatedResolved={data?.resolved_incidents ?? 0}
-          latencyMs={data?.avg_detection_latency || 1.63}
-          isCleared={localStorage.getItem('neuroshield_dashboard_cleared') === '1'}
-        />
+        (() => {
+          const baseline = (() => {
+            try {
+              const raw = localStorage.getItem('neuroshield_clear_baseline')
+              return raw ? (JSON.parse(raw) as Record<string, number>) : {}
+            } catch {
+              return {}
+            }
+          })()
+          return (
+            <SecurityKpiGrid
+              simulatedFlows={Math.max(0, (data?.total_events ?? 0) - (baseline.total_events ?? 0))}
+              simulatedMalicious={Math.max(0, (data?.malicious_events ?? 0) - (baseline.malicious_events ?? 0))}
+              simulatedIncidents={Math.max(0, (data?.active_incidents ?? 0) - (baseline.active_incidents ?? 0))}
+              simulatedResolved={Math.max(0, (data?.resolved_incidents ?? 0) - (baseline.resolved_incidents ?? 0))}
+              latencyMs={data?.avg_detection_latency || 1.63}
+              isCleared={localStorage.getItem('neuroshield_dashboard_cleared') === '1'}
+            />
+          )
+        })()
       )}
 
       {/* Charts Row */}
