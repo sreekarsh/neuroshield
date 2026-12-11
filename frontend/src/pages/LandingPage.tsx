@@ -360,7 +360,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="w-full overflow-hidden rounded-2xl border border-violet-500/20 bg-[#0D0D12] shadow-[0_0_80px_rgba(124,58,237,0.12)]">
+          <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-violet-500/20 bg-[#0D0D12] shadow-[0_0_80px_rgba(124,58,237,0.12)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0A0A0E] px-5 py-3.5">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
