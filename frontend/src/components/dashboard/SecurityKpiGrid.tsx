@@ -19,6 +19,7 @@ interface SecurityKpiGridProps {
   simulatedIncidents?: number
   simulatedResolved?: number
   latencyMs?: number
+  isCleared?: boolean
 }
 
 export function SecurityKpiGrid({
@@ -27,12 +28,14 @@ export function SecurityKpiGrid({
   simulatedIncidents = 0,
   simulatedResolved = 0,
   latencyMs = 1.63,
+  isCleared = false,
 }: SecurityKpiGridProps) {
-  const totalFlows = 148920 + simulatedFlows
-  const maliciousFlows = 508 + simulatedMalicious
-  const normalFlows = totalFlows - maliciousFlows
-  const activeIncidents = 3 + simulatedIncidents
-  const resolvedCount = 505 + simulatedResolved
+  const totalFlows = isCleared ? 0 : simulatedFlows
+  const maliciousFlows = isCleared ? 0 : simulatedMalicious
+  const normalFlows = Math.max(0, totalFlows - maliciousFlows)
+  const activeIncidents = isCleared ? 0 : simulatedIncidents
+  const resolvedCount = isCleared ? 0 : simulatedResolved
+  const displayLatency = isCleared ? 0 : latencyMs
 
   const cards: KpiCardData[] = [
     {
@@ -88,7 +91,7 @@ export function SecurityKpiGrid({
     {
       id: 'latency',
       label: 'AVG DETECTION LATENCY',
-      value: latencyMs.toFixed(2),
+      value: displayLatency.toFixed(2),
       unit: 'ms',
       trend: '-0.12 ms',
       trendVariant: 'positive',
@@ -107,7 +110,7 @@ export function SecurityKpiGrid({
       {cards.map((card) => (
         <div
           key={card.id}
-          className="group relative flex flex-col justify-between rounded-lg border border-white/[0.08] bg-[#111113] p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] transition-colors hover:border-zinc-700/80"
+          className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-violet-500/20 bg-[#111114] p-4 shadow-[0_8px_30px_rgb(0,0,0,0.45)] transition-all duration-200 before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/60 before:to-transparent hover:-translate-y-0.5 hover:border-violet-500/40 hover:shadow-[0_12px_36px_rgba(139,92,246,0.12)]"
         >
           {/* Header Row */}
           <div className="flex items-center justify-between">

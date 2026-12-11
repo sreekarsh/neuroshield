@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   Activity,
   AlertTriangle,
@@ -328,7 +329,7 @@ export default function DashboardPage() {
   ]
 
   return (
-    <div className="relative space-y-6">
+    <div className="relative space-y-4">
       {/* Ambient Canvas Depth: subtle micro-dot grid */}
       <div
         aria-hidden="true"
@@ -377,10 +378,23 @@ export default function DashboardPage() {
       )}
 
       {/* Dataset Replay Control Bar + Auto-Containment Toggle */}
-      <div className="rounded-xl border border-border border-t-white/10 bg-card p-4 sm:p-5">
+      <div className="relative overflow-hidden rounded-lg border border-violet-500/25 bg-[#111114] p-4 shadow-[0_0_30px_rgba(139,92,246,0.08)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/60 before:to-transparent sm:p-5">
+        {replayState === 'running' && (
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: '-40%' }}
+            animate={{ x: '220%' }}
+            transition={{
+              duration: 2.2,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="pointer-events-none absolute left-0 top-0 h-[2px] w-1/3 bg-gradient-to-r from-transparent via-violet-400 to-cyan-400 shadow-[0_0_16px_rgba(139,92,246,0.85)]"
+          />
+        )}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
+            <div className="grid h-10 w-10 place-items-center rounded-lg border border-violet-500/25 bg-violet-500/10 text-violet-300">
               <Radio className={cn('h-5 w-5', replayState === 'running' && 'animate-pulse')} />
             </div>
             <div>
@@ -520,7 +534,7 @@ export default function DashboardPage() {
         </div>
 
         {replayFeed.length > 0 && (
-          <div className="mt-4 grid gap-2 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid gap-2 border-t border-white/[0.06] pt-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {replayFeed.slice(0, 4).map((ev) => (
               <div
                 key={ev.prediction_id}
@@ -560,13 +574,14 @@ export default function DashboardPage() {
           simulatedIncidents={data?.active_incidents ?? 0}
           simulatedResolved={data?.resolved_incidents ?? 0}
           latencyMs={data?.avg_detection_latency || 1.63}
+          isCleared={localStorage.getItem('neuroshield_dashboard_cleared') === '1'}
         />
       )}
 
       {/* Charts Row */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Area Chart */}
-        <div className="relative overflow-hidden rounded-lg border border-white/[0.08] bg-[#111113] p-4 lg:col-span-7">
+        <div className="relative overflow-hidden rounded-xl border border-violet-500/20 bg-[#111114] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] transition-all duration-200 before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/60 before:to-transparent hover:-translate-y-0.5 hover:border-violet-500/40 hover:shadow-[0_12px_36px_rgba(139,92,246,0.12)] lg:col-span-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-base font-semibold text-foreground">
@@ -580,8 +595,10 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setShowNormal((p) => !p)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 transition-opacity',
-                  showNormal ? 'border-border bg-sidebar text-slate-200' : 'border-border/40 opacity-45',
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
+                  showNormal
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : 'border-white/[0.06] bg-zinc-900/60 text-zinc-500 opacity-60',
                 )}
               >
                 <span className="h-2 w-2 rounded-full bg-success" />
@@ -591,58 +608,73 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setShowMalicious((p) => !p)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 transition-opacity',
-                  showMalicious ? 'border-border bg-sidebar text-slate-200' : 'border-border/40 opacity-45',
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all',
+                  showMalicious
+                    ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                    : 'border-white/[0.06] bg-zinc-900/60 text-zinc-500 opacity-60',
                 )}
               >
                 <span className="h-2 w-2 rounded-full bg-critical" />
                 Malicious Traffic
               </button>
-              <Cpu className="ml-1 hidden h-4 w-4 text-primary sm:block" />
             </div>
           </div>
 
-          <div className="h-64">
+          <div className="h-52">
             {data && data.activity_series.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.activity_series}>
+                <AreaChart data={data.activity_series} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="normalGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10B981" stopOpacity={0.22} />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity={0.0} />
+                    </linearGradient>
+                    <linearGradient id="maliciousGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#F43F5E" stopOpacity={0.25} />
+                      <stop offset="100%" stopColor="#F43F5E" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid
                     vertical={false}
-                    stroke="rgba(148, 163, 184, 0.1)"
-                    strokeDasharray="3 3"
+                    stroke="rgba(148, 163, 184, 0.08)"
+                    strokeDasharray="4 4"
                   />
-                  <XAxis dataKey="label" stroke="#94A3B8" fontSize={11} />
-                  <YAxis stroke="#94A3B8" fontSize={11} allowDecimals={false} />
+                  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11 }} dy={8} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 11 }} allowDecimals={false} />
                   <Tooltip
+                    cursor={{ stroke: 'rgba(148, 163, 184, 0.25)', strokeWidth: 1, strokeDasharray: '4 4' }}
                     contentStyle={{
-                      backgroundColor: 'rgba(11, 17, 32, 0.9)',
-                      backdropFilter: 'blur(8px)',
-                      borderColor: '#1E293B',
-                      borderRadius: '10px',
-                      color: '#F1F5F9',
+                      backgroundColor: 'rgba(9, 9, 11, 0.95)',
+                      backdropFilter: 'blur(12px)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '8px',
+                      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.65)',
+                      color: '#F4F4F5',
                       fontSize: '12px',
+                      padding: '10px 14px',
                     }}
+                    labelStyle={{ color: '#A1A1AA', fontWeight: 600, marginBottom: '4px' }}
                   />
                   {showNormal && (
                     <Area
-                      type="linear"
+                      type="monotone"
                       dataKey="normal"
                       name="Normal Traffic"
                       stroke="#10B981"
                       strokeWidth={2}
-                      fill="#10B981"
-                      fillOpacity={0.15}
+                      fill="url(#normalGrad)"
+                      activeDot={{ r: 4, fill: '#10B981', stroke: '#05050A', strokeWidth: 2 }}
                     />
                   )}
                   {showMalicious && (
                     <Area
-                      type="linear"
+                      type="monotone"
                       dataKey="malicious"
                       name="Malicious Traffic"
-                      stroke="#EF4444"
+                      stroke="#F43F5E"
                       strokeWidth={2}
-                      fill="#EF4444"
-                      fillOpacity={0.15}
+                      fill="url(#maliciousGrad)"
+                      activeDot={{ r: 4, fill: '#F43F5E', stroke: '#05050A', strokeWidth: 2 }}
                     />
                   )}
                 </AreaChart>
@@ -656,7 +688,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Threat & Severity Breakdown */}
-        <div className="relative overflow-hidden rounded-lg border border-white/[0.08] bg-[#111113] p-4 lg:col-span-5">
+        <div className="relative overflow-hidden rounded-xl border border-violet-500/20 bg-[#111114] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] transition-all duration-200 before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/60 before:to-transparent hover:-translate-y-0.5 hover:border-violet-500/40 hover:shadow-[0_12px_36px_rgba(139,92,246,0.12)] lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h3 className="font-display text-base font-semibold text-foreground">
@@ -837,7 +869,27 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 {idx < agents.length - 1 && (
-                  <ArrowRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-600 lg:block" />
+                  <motion.div
+                    animate={
+                      replayState === 'running'
+                        ? { x: [0, 3, 0], opacity: [0.45, 1, 0.45] }
+                        : { x: 0, opacity: 0.6 }
+                    }
+                    transition={{
+                      duration: 1.2,
+                      repeat: replayState === 'running' ? Infinity : 0,
+                      delay: idx * 0.15,
+                      ease: 'easeInOut',
+                    }}
+                    className="hidden shrink-0 lg:block"
+                  >
+                    <ArrowRight
+                      className={cn(
+                        'h-3.5 w-3.5',
+                        replayState === 'running' ? 'text-violet-400' : 'text-zinc-600',
+                      )}
+                    />
+                  </motion.div>
                 )}
               </Fragment>
             )
@@ -846,8 +898,8 @@ export default function DashboardPage() {
       </div>
 
       {/* Recent Threats Table — High-Density Enterprise Console */}
-      <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111113]">
-        <div className="flex flex-col justify-between gap-3 border-b border-white/[0.06] px-4 py-3.5 lg:flex-row lg:items-center">
+      <div className="relative overflow-hidden rounded-xl border border-violet-500/20 bg-[#111114] shadow-[0_8px_30px_rgb(0,0,0,0.45)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/60 before:to-transparent">
+        <div className="flex flex-col justify-between gap-3 border-b border-white/[0.06] px-5 py-4 lg:flex-row lg:items-center">
           <div>
             <h3 className="font-sans text-base font-semibold tracking-tight text-zinc-100">Recent Threats</h3>
             <p className="text-xs text-zinc-400">
@@ -855,9 +907,9 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
                 value={threatSearch}
@@ -865,8 +917,8 @@ export default function DashboardPage() {
                   setThreatSearch(e.target.value)
                   setTablePage(1)
                 }}
-                placeholder="Filter ID or IP…"
-                className="w-44 rounded-md border border-white/[0.08] bg-[#0C0C0E] py-1.5 pl-8 pr-2.5 text-xs text-zinc-200 placeholder-zinc-500 focus:border-zinc-600 focus:outline-none"
+                placeholder="Filter Threat ID or IP…"
+                className="w-full rounded-lg border border-white/[0.08] bg-[#0C0C0E] py-2 pl-9 pr-3 text-xs text-zinc-200 placeholder-zinc-500 focus:border-violet-500/50 focus:outline-none sm:w-80"
               />
             </div>
 

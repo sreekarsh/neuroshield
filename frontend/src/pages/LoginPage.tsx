@@ -215,7 +215,19 @@ export default function LoginPage() {
       </div>
 
       {/* Left Briefing Panel (Desktop) */}
-      <aside className="relative z-10 hidden flex-col justify-between border-r border-border bg-sidebar/90 p-10 lg:col-span-5 lg:flex xl:p-14">
+      <aside className="relative z-10 hidden flex-col justify-between overflow-hidden border-r border-white/[0.08] bg-[#0A0A0E] p-10 lg:col-span-5 lg:flex xl:p-14">
+        <motion.span
+          aria-hidden="true"
+          initial={{ y: '-20%' }}
+          animate={{ y: '120%' }}
+          transition={{
+            duration: 3.6,
+            repeat: Infinity,
+            repeatType: 'reverse',
+            ease: 'easeInOut',
+          }}
+          className="pointer-events-none absolute right-0 top-0 h-44 w-px bg-gradient-to-b from-transparent via-violet-400/90 to-transparent shadow-[0_0_12px_rgba(139,92,246,0.65)]"
+        />
         <div>
           <Link
             to="/"
@@ -229,8 +241,11 @@ export default function LoginPage() {
             <NeuroShieldLogo size="lg" subtitle="Cyber Defense Console" />
           </div>
 
-          <h2 className="mt-8 font-display text-3xl font-bold leading-tight text-foreground">
-            Detect. <span className="text-primary">Explain.</span>
+          <h2 className="mt-8 font-sans text-3xl font-bold leading-tight tracking-tight text-white">
+            Detect.{' '}
+            <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">
+              Explain.
+            </span>
             <br />
             Investigate. Respond.
           </h2>
@@ -256,19 +271,36 @@ export default function LoginPage() {
                 title: 'Human-Approved Response Controls',
                 desc: 'All defensive simulations require authenticated analyst sign-off.',
               },
-            ].map((item) => (
-              <div
+            ].map((item, idx) => (
+              <motion.div
                 key={item.title}
-                className="flex items-start gap-3.5 rounded-xl border border-border bg-card/60 p-4"
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.08 }}
+                whileHover={{ x: 4 }}
+                className="relative flex items-start gap-3.5 overflow-hidden rounded-xl border border-white/[0.08] bg-[#0D0D12] p-4 transition-colors hover:border-violet-500/30"
               >
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ x: '-100%' }}
+                  animate={{ x: '200%' }}
+                  transition={{
+                    duration: 3.2,
+                    repeat: Infinity,
+                    repeatDelay: 1.5,
+                    delay: idx * 0.9,
+                    ease: 'easeInOut',
+                  }}
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px w-1/2 bg-gradient-to-r from-transparent via-violet-400/70 to-transparent"
+                />
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-violet-500/25 bg-violet-500/10 text-violet-300">
                   <item.icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-foreground">{item.title}</div>
-                  <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.desc}</div>
+                  <div className="text-sm font-semibold text-white">{item.title}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-zinc-400">{item.desc}</div>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -295,7 +327,7 @@ export default function LoginPage() {
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+          className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111114] shadow-2xl"
         >
           <div className="border-b border-border bg-sidebar/70 px-7 py-6">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary">
@@ -395,8 +427,8 @@ export default function LoginPage() {
                 className={cn(
                   'mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all',
                   isLoading
-                    ? 'cursor-not-allowed bg-zinc-300 text-zinc-950'
-                    : 'bg-zinc-100 text-zinc-950 hover:bg-white',
+                    ? 'cursor-not-allowed bg-violet-600/50 text-white/70'
+                    : 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-[0_0_24px_rgba(124,58,237,0.35)] hover:from-violet-500 hover:to-indigo-500',
                 )}
               >
                 {isLoading ? (

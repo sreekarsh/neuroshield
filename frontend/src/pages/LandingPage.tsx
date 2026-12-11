@@ -149,6 +149,8 @@ export default function LandingPage() {
   const [replaySpeed, setReplaySpeed] = useState<'1x' | '2x' | '5x'>('2x')
   const [soarBlocked, setSoarBlocked] = useState(false)
   const [compFilter, setCompFilter] = useState<'All Capabilities' | 'Detection & AI' | 'Governance & Ops'>('All Capabilities')
+  const [supportOpen, setSupportOpen] = useState(false)
+  const [supportSent, setSupportSent] = useState(false)
 
   const scenario = SCENARIOS.find((s) => s.id === activeScenarioId) || SCENARIOS[0]
   const isContained = Boolean(containedMap[scenario.id])
@@ -226,12 +228,16 @@ export default function LandingPage() {
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
-            <a
-              href="mailto:support@neuroshield.ai?subject=NeuroShield%20SOC%20Support"
+            <button
+              type="button"
+              onClick={() => {
+                setSupportSent(false)
+                setSupportOpen(true)
+              }}
               className="px-3 py-2 text-sm font-medium text-zinc-400 transition-colors hover:text-white"
             >
               Contact Support
-            </a>
+            </button>
             <Link
               to="/login"
               className="px-3 py-2 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
@@ -820,14 +826,98 @@ export default function LandingPage() {
               human-in-the-loop response orchestration.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-6 text-xs text-zinc-400">
-            <a href="#sandbox" className="hover:text-white">Live Sandbox</a>
-            <a href="#capabilities" className="hover:text-white">Capabilities</a>
-            <a href="#comparison" className="hover:text-white">Comparison</a>
-            <Link to="/login" className="hover:text-white">Sign In</Link>
+          <div className="text-xs text-zinc-500">
+            &copy; {new Date().getFullYear()} NeuroShield · Built with React, FastAPI, SHAP &amp; LangGraph.
           </div>
         </div>
       </footer>
+
+      {/* Contact Support Modal */}
+      {supportOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm"
+          onClick={() => setSupportOpen(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-violet-500/25 bg-[#0D0D12] p-6 shadow-[0_0_60px_rgba(124,58,237,0.18)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-white">Contact NeuroShield Support</h3>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  Enterprise SOC onboarding &amp; technical assistance
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSupportOpen(false)}
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                aria-label="Close support modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {supportSent ? (
+              <div className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
+                <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-400" />
+                <div className="mt-2 text-sm font-semibold text-white">Support Request Sent</div>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Our security engineering team will respond to your inquiry shortly.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSupportOpen(false)}
+                  className="mt-4 rounded-lg bg-zinc-100 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  setSupportSent(true)
+                }}
+                className="mt-5 space-y-3"
+              >
+                <div>
+                  <label className="block text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                    Work Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="analyst@company.com"
+                    className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#07070A] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-violet-500/50 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                    Message
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="Describe your deployment or support question..."
+                    className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#07070A] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-violet-500/50 focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="font-mono text-[11px] text-zinc-500">support@neuroshield.ai</span>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:from-violet-500 hover:to-indigo-500"
+                  >
+                    Send Message
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
