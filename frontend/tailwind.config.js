@@ -11,17 +11,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#080D18',
+        background: '#090D16',
         foreground: '#F1F5F9',
         card: '#111827',
         border: '#1E293B',
-        primary: '#22D3EE',
-        secondary: '#8B5CF6',
+        primary: '#38BDF8',
+        secondary: '#818CF8',
         success: '#10B981',
         warning: '#F59E0B',
         critical: '#EF4444',
         destructive: '#EF4444',
-        sidebar: '#0B1120',
+        sidebar: '#0C111D',
         muted: '#1E293B',
         'muted-foreground': '#94A3B8',
       },

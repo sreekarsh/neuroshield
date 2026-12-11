@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 
 from app.api.routes import router as api_router
 from app.core.config import settings
@@ -11,9 +12,20 @@ from app.core.database import Base, SessionLocal, engine
 from app.services.seed_service import seed_initial_data
 
 
+def _ensure_schema_columns() -> None:
+    """Add new nullable columns to existing tables when upgrading in-place."""
+    inspector = inspect(engine)
+    if "users" in inspector.get_table_names():
+        cols = {c["name"] for c in inspector.get_columns("users")}
+        if "avatar_url" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN avatar_url TEXT"))
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _ensure_schema_columns()
     db = SessionLocal()
     try:
         seed_initial_data(db)

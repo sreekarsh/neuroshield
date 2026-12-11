@@ -34,6 +34,7 @@ class User(Base):
     id = Column(String(36), primary_key=True, default=_uuid)
     email = Column(String(255), unique=True, nullable=False, index=True)
     name = Column(String(120), nullable=False, default="SOC Analyst")
+    avatar_url = Column(Text, nullable=True)
     hashed_password = Column(String(255), nullable=False)
     role = Column(String(32), nullable=False, default="user", index=True)  # admin | user
     status = Column(String(32), nullable=False, default="Active")  # Active | Suspended | Invited
@@ -231,6 +232,18 @@ class AuditLog(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now, index=True)
 
     user = relationship("User", back_populates="audit_logs")
+
+
+class ApiKey(Base):
+    __tablename__ = "api_keys"
+
+    id = Column(String(36), primary_key=True, default=_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    label = Column(String(120), nullable=False)
+    key_prefix = Column(String(24), nullable=False)
+    key_hash = Column(String(128), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
+    last_used_at = Column(DateTime(timezone=True), nullable=True)
 
 
 Index("ix_threats_sev_status", Threat.severity, Threat.investigation_status)

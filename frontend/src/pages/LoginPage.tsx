@@ -56,7 +56,13 @@ async function completeLoginSession(token: string, fallbackEmail: string, fallba
       const me = await meRes.json()
       localStorage.setItem(
         'user',
-        JSON.stringify({ id: me.id, email: me.email, role: me.role || fallbackRole }),
+        JSON.stringify({
+          id: me.id,
+          email: me.email,
+          name: me.name,
+          avatar_url: me.avatar_url || null,
+          role: me.role || fallbackRole,
+        }),
       )
       window.location.href = '/dashboard'
       return

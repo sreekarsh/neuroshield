@@ -149,3 +149,29 @@ def test_predict_explain_investigate_respond_report_flow(client: TestClient):
     csv_dl = client.get(csv_res.json()["download_url"], headers=headers)
     assert csv_dl.status_code == 200
     assert b"Threat ID" in csv_dl.content
+
+
+def test_profile_and_api_keys(client: TestClient):
+    headers = _auth_header(client)
+
+    upd = client.patch(
+        "/api/auth/me",
+        headers=headers,
+        json={"name": "Lead SOC Analyst", "avatar_url": "https://example.com/avatar.png"},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["name"] == "Lead SOC Analyst"
+    assert upd.json()["avatar_url"] == "https://example.com/avatar.png"
+
+    key_res = client.post("/api/profile/api-keys", headers=headers, json={"label": "Pytest Key"})
+    assert key_res.status_code == 200
+    key_id = key_res.json()["id"]
+    assert key_res.json()["secret_key"].startswith("ns_live_")
+
+    listed = client.get("/api/profile/api-keys", headers=headers)
+    assert listed.status_code == 200
+    assert any(k["id"] == key_id for k in listed.json())
+
+    revoked = client.delete(f"/api/profile/api-keys/{key_id}", headers=headers)
+    assert revoked.status_code == 200
+    assert revoked.json()["revoked"] is True

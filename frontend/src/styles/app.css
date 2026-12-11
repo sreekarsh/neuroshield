@@ -3,8 +3,8 @@
    ============================================================ */
 
 :root {
-  --bg: #080d18;
-  --bg2: #0b1120;
+  --bg: #090d16;
+  --bg2: #0c111d;
   --card: #111827;
   --card2: #111827;
   --border: #1e293b;
@@ -13,16 +13,16 @@
   --text: #f1f5f9;
   --muted: #94a3b8;
   --muted2: #64748b;
-  --cyan: #22d3ee;
-  --cyan-dim: #0e7490;
-  --purple: #8b5cf6;
+  --cyan: #38bdf8;
+  --cyan-dim: #0284c7;
+  --purple: #818cf8;
   --amber: #f59e0b;
   --red: #ef4444;
   --rose: #ef4444;
   --green: #10b981;
-  --blue: #60a5fa;
-  --indigo: #6366f1;
-  --radius: 14px;
+  --blue: #38bdf8;
+  --indigo: #818cf8;
+  --radius: 10px;
 }
 
 * {
@@ -37,21 +37,10 @@ body {
 }
 
 body {
-  font-family: "Segoe UI", Inter, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
   background: var(--bg);
   color: var(--text);
   overflow-x: hidden;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(900px 500px at 85% -10%, rgba(34, 211, 238, 0.07), transparent 60%),
-    radial-gradient(800px 500px at -10% 110%, rgba(167, 139, 250, 0.06), transparent 60%);
-  pointer-events: none;
-  z-index: 0;
 }
 
 a {

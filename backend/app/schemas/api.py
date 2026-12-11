@@ -25,6 +25,7 @@ class UserRead(BaseModel):
     id: str
     email: str
     name: str
+    avatar_url: Optional[str] = None
     role: str
     status: str
     last_login_at: Optional[str] = None
@@ -68,3 +69,17 @@ class ResponseActionRequest(BaseModel):
 class ReportGenerateRequest(BaseModel):
     report_type: str = Field(default="pdf", pattern="^(pdf|csv)$")
     threat_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    avatar_url: Optional[str] = Field(default=None, max_length=250_000)
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class ApiKeyCreateRequest(BaseModel):
+    label: str = Field(..., min_length=2, max_length=80)

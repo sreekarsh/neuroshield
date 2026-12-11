@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, ShieldCheck, Users } from 'lucide-react'
 import PageHeader from '@/components/layout/PageHeader'
+import UserAvatar from '@/components/ui/UserAvatar'
 import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -8,6 +9,7 @@ interface DbUser {
   id: string
   email: string
   name: string
+  avatar_url?: string | null
   role: 'admin' | 'user'
   status: 'Active' | 'Suspended' | 'Invited'
   last_login_at?: string | null
@@ -117,8 +119,13 @@ export default function UsersPage() {
                 users.map((u) => (
                   <tr key={u.id} className="hover:bg-background/40">
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">{u.name}</div>
-                      <div className="font-mono text-[11px] text-muted-foreground">{u.email}</div>
+                      <div className="flex items-center gap-2.5">
+                        <UserAvatar name={u.name} email={u.email} avatarUrl={u.avatar_url} size="sm" />
+                        <div>
+                          <div className="font-semibold text-foreground">{u.name}</div>
+                          <div className="font-mono text-[11px] text-muted-foreground">{u.email}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <span

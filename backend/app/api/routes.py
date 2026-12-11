@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.pipeline import run_threat_investigation
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import IS_SQLITE, get_db
 from app.core.security import (
     create_access_token,
     enforce_rate_limit,
@@ -30,6 +30,7 @@ from app.ml.features import map_cicids_dataframe
 from app.ml.inference import ModelArtifactMissingError, inference_service
 from app.models.entities import (
     AgentResult,
+    ApiKey,
     AuditLog,
     Incident,
     Investigation,
@@ -43,9 +44,12 @@ from app.models.entities import (
     User,
 )
 from app.schemas.api import (
+    ApiKeyCreateRequest,
     BatchPredictRequest,
     GoogleLoginRequest,
     NetworkFlowCreate,
+    PasswordChangeRequest,
+    ProfileUpdateRequest,
     ReportGenerateRequest,
     ResponseActionRequest,
     UserCreate,
@@ -172,6 +176,7 @@ def health_check(db: Session = Depends(get_db)):
     return {
         "status": "healthy" if db_ok else "degraded",
         "database": "connected" if db_ok else "error",
+        "database_backend": "SQLite" if IS_SQLITE else "PostgreSQL",
         "model_ready": inference_service.is_ready(),
         "registration_enabled": settings.ALLOW_REGISTRATION,
         "timestamp": utcnow().isoformat(),
@@ -297,11 +302,129 @@ def read_current_user(current_user: User = Depends(get_current_user)):
         id=current_user.id,
         email=current_user.email,
         name=current_user.name,
+        avatar_url=current_user.avatar_url,
         role=current_user.role,
         status=current_user.status,
         last_login_at=current_user.last_login_at.isoformat() if current_user.last_login_at else None,
         created_at=current_user.created_at.isoformat(),
     )
+
+
+@router.patch("/auth/me", response_model=UserRead)
+def update_current_user_profile(
+    payload: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if payload.name is not None:
+        current_user.name = sanitize_untrusted_text(payload.name, 120)
+    if "avatar_url" in payload.model_fields_set:
+        raw_avatar = (payload.avatar_url or "").strip()
+        if not raw_avatar:
+            current_user.avatar_url = None
+        elif raw_avatar.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,", "data:image/svg+xml;", "https://")):
+            current_user.avatar_url = raw_avatar
+        else:
+            raise HTTPException(status_code=400, detail="Unsupported avatar image format")
+
+    _audit(db, current_user.email, "profile.update", "user", current_user.id, current_user.id)
+    db.commit()
+    db.refresh(current_user)
+    return UserRead(
+        id=current_user.id,
+        email=current_user.email,
+        name=current_user.name,
+        avatar_url=current_user.avatar_url,
+        role=current_user.role,
+        status=current_user.status,
+        last_login_at=current_user.last_login_at.isoformat() if current_user.last_login_at else None,
+        created_at=current_user.created_at.isoformat(),
+    )
+
+
+@router.post("/auth/change-password")
+def change_password(
+    payload: PasswordChangeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    current_user.hashed_password = hash_password(payload.new_password)
+    _audit(db, current_user.email, "auth.password_change", "user", current_user.id, current_user.id)
+    db.commit()
+    return {"message": "Password updated successfully"}
+
+
+@router.get("/profile/api-keys")
+def list_api_keys(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    keys = (
+        db.query(ApiKey)
+        .filter(ApiKey.user_id == current_user.id)
+        .order_by(ApiKey.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": k.id,
+            "label": k.label,
+            "masked": f"{k.key_prefix}••••••••",
+            "created_at": k.created_at.isoformat() if k.created_at else "",
+            "last_used_at": k.last_used_at.isoformat() if k.last_used_at else None,
+        }
+        for k in keys
+    ]
+
+
+@router.post("/profile/api-keys")
+def create_api_key(
+    payload: ApiKeyCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import hashlib
+    import secrets
+
+    raw_secret = f"ns_live_{secrets.token_hex(16)}"
+    prefix = raw_secret[:12]
+    key_hash = hashlib.sha256(raw_secret.encode("utf-8")).hexdigest()
+
+    row = ApiKey(
+        user_id=current_user.id,
+        label=sanitize_untrusted_text(payload.label, 80),
+        key_prefix=prefix,
+        key_hash=key_hash,
+    )
+    db.add(row)
+    db.flush()
+    _audit(db, current_user.email, "api_key.create", "api_key", row.id, current_user.id, {"label": row.label})
+    db.commit()
+    db.refresh(row)
+    return {
+        "id": row.id,
+        "label": row.label,
+        "masked": f"{row.key_prefix}••••••••",
+        "secret_key": raw_secret,
+        "created_at": row.created_at.isoformat() if row.created_at else "",
+    }
+
+
+@router.delete("/profile/api-keys/{key_id}")
+def revoke_api_key(
+    key_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = db.query(ApiKey).filter(ApiKey.id == key_id, ApiKey.user_id == current_user.id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="API key not found")
+    db.delete(row)
+    _audit(db, current_user.email, "api_key.revoke", "api_key", key_id, current_user.id)
+    db.commit()
+    return {"revoked": True, "id": key_id}
 
 
 @router.get("/users")
@@ -312,6 +435,7 @@ def list_users(current_user: User = Depends(get_current_user), db: Session = Dep
             "id": u.id,
             "email": u.email,
             "name": u.name,
+            "avatar_url": u.avatar_url,
             "role": u.role,
             "status": u.status,
             "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None,

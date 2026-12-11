@@ -23,6 +23,8 @@ JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "neuroshield-secret-key-change-in-p
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24
 
+security = HTTPBearer()
+
 # FastAPI app
 app = FastAPI(
     title="NeuroShield API",
@@ -164,7 +166,7 @@ def login(user: UserCreate):
     return {"access_token": access_token, "token_type": "bearer"}
 
 @app.get("/api/auth/me", response_model=UserRead)
-def read_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
+def read_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Get current user info"""
     payload = decode_token(credentials.credentials)
     if not payload:
