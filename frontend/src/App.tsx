@@ -10,7 +10,10 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  HelpCircle,
+  Hexagon,
   LayoutDashboard,
+  LifeBuoy,
   Lightbulb,
   LogOut,
   Menu,
@@ -140,6 +143,30 @@ export default function App() {
   }, [])
 
   const mainRef = useRef<HTMLElement | null>(null)
+  const themeRef = useRef<HTMLDivElement | null>(null)
+  const notifRef = useRef<HTMLDivElement | null>(null)
+  const profileRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeMode
+  }, [themeMode])
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (themeRef.current && !themeRef.current.contains(target)) {
+        setThemeOpen(false)
+      }
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false)
+      }
+      if (profileRef.current && !profileRef.current.contains(target)) {
+        setProfileOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -303,8 +330,8 @@ export default function App() {
               className={cn(
                 'relative z-10 shrink-0 transition-colors duration-150',
                 active
-                  ? 'text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.65)]'
-                  : 'text-slate-400 group-hover:text-sky-300',
+                  ? 'text-zinc-100'
+                  : 'text-slate-400 group-hover:text-zinc-200',
               )}
             >
               {item.icon}
@@ -341,7 +368,7 @@ export default function App() {
         animate={{ width: collapsed ? 68 : 264 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          'fixed left-0 top-0 z-50 flex h-screen shrink-0 flex-col border-r border-white/[0.06] bg-[#0B1120] px-3 py-4',
+          'fixed left-0 top-0 z-50 flex h-screen shrink-0 flex-col border-r border-white/[0.08] bg-[#0C0C0E] px-3 py-4',
           'md:sticky',
           sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0',
         )}
@@ -358,7 +385,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
-            className="hidden h-7 w-7 place-items-center rounded-md border border-white/10 bg-[#0F172A] text-slate-400 transition-colors hover:border-slate-600 hover:text-white md:grid"
+            className="hidden h-7 w-7 place-items-center rounded-md border border-white/10 bg-[#111114] text-slate-400 transition-colors hover:border-slate-600 hover:text-white md:grid"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -373,7 +400,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setTenantOpen((prev) => !prev)}
-                className="flex w-full items-center justify-between rounded-lg border border-white/[0.08] bg-[#0F172A]/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/15 hover:bg-[#0F172A]"
+                className="flex w-full items-center justify-between rounded-lg border border-white/[0.08] bg-[#111114]/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/15 hover:bg-[#111114]"
               >
                 <span className="flex items-center gap-2 truncate">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
@@ -382,7 +409,7 @@ export default function App() {
                 <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform', tenantOpen && 'rotate-180')} />
               </button>
               {tenantOpen && (
-                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-lg border border-white/10 bg-[#0F172A] p-1 shadow-xl">
+                <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-lg border border-white/10 bg-[#111114] p-1 shadow-xl">
                   {['Prod-SOC-01 · Live', 'Staging-SOC-02 · Replay', 'Lab-CICIDS · Offline'].map((env) => (
                     <button
                       key={env}
@@ -421,7 +448,7 @@ export default function App() {
                 <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                 <span className="truncate">Search threats, IPs...</span>
               </span>
-              <kbd className="rounded border border-white/10 bg-[#0F172A] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <kbd className="rounded border border-white/10 bg-[#111114] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
                 ⌘K
               </kbd>
             </button>
@@ -488,7 +515,7 @@ export default function App() {
           onClick={() => setCmdOpen(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-xl border border-white/10 bg-[#0F172A] shadow-2xl"
+            className="w-full max-w-md overflow-hidden rounded-xl border border-white/10 bg-[#111114] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2.5 border-b border-white/10 px-3.5 py-2.5">
@@ -501,7 +528,7 @@ export default function App() {
                 placeholder="Jump to route or search threats..."
                 className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none"
               />
-              <kbd className="rounded border border-white/10 bg-[#0B1120] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <kbd className="rounded border border-white/10 bg-[#0A0A0C] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
                 ESC
               </kbd>
             </div>
@@ -551,7 +578,7 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Clean Enterprise Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0C0C0E]/90 px-4 py-3 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -574,14 +601,9 @@ export default function App() {
               >
                 {health.status === 'online' ? (
                   <>
-                    <span className="h-2 w-2 rounded-full bg-success" />
-                    <span className="font-medium text-slate-200">System Online</span>
-                    {health.latencyMs !== null && (
-                      <span className="font-mono text-[11px] tabular-nums text-slate-400">
-                        {health.latencyMs}ms
-                      </span>
-                    )}
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <span className="font-medium text-zinc-200">System Operational</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
                   </>
                 ) : (
                   <>
@@ -639,9 +661,20 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Theme Switcher */}
-            <div className="relative">
+          <div className="flex items-center gap-2.5">
+            {/* 1. Support / Tour Lifebuoy */}
+            <button
+              type="button"
+              onClick={() => navigate('/reports')}
+              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+              aria-label="Reports & Documentation"
+              title="Reports & Documentation"
+            >
+              <LifeBuoy className="h-[18px] w-[18px] transition-colors group-hover:text-white" strokeWidth={1.75} />
+            </button>
+
+            {/* 2. Theme Switcher */}
+            <div ref={themeRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -649,14 +682,14 @@ export default function App() {
                   setNotifOpen(false)
                   setProfileOpen(false)
                 }}
-                className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-[#0F172A] text-slate-400 transition-colors hover:border-white/20 hover:text-white"
+                className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
                 aria-label="Switch theme"
                 title="Switch SOC Theme"
               >
-                <Palette className="h-4 w-4" />
+                <Palette className="h-[18px] w-[18px] transition-colors group-hover:text-white" strokeWidth={1.75} />
               </button>
               {themeOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#0F172A]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#111114] p-1.5 shadow-2xl backdrop-blur-xl">
                   <div className="px-2.5 py-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
                     SOC Theme
                   </div>
@@ -691,8 +724,8 @@ export default function App() {
               )}
             </div>
 
-            {/* Modernized Notification Dropdown */}
-            <div className="relative">
+            {/* 3. Modernized Notification Dropdown */}
+            <div ref={notifRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
@@ -700,21 +733,21 @@ export default function App() {
                   setProfileOpen(false)
                   setThemeOpen(false)
                 }}
-                className="relative grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-[#0F172A] text-slate-400 transition-colors hover:border-white/20 hover:text-white"
+                className="group relative grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
                 aria-label="Notifications"
               >
-                <Bell className="h-4 w-4" />
+                <Bell className="h-[18px] w-[18px] transition-colors group-hover:text-white" strokeWidth={1.75} />
                 {alerts.length > 0 && !notifRead && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold tabular-nums text-white shadow-[0_0_8px_rgba(244,63,94,0.7)]">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-[#050505]">
                     {alerts.length}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-white/10 bg-[#0F172A]/95 shadow-2xl backdrop-blur-xl">
-                  <div className="flex items-center justify-between border-b border-white/10 bg-[#0B1120]/80 px-4 py-2.5">
-                    <div className="flex items-center gap-2">
+                <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-white/10 bg-[#111114] shadow-2xl backdrop-blur-xl">
+                  <div className="flex items-center justify-between border-b border-white/10 bg-[#0A0A0C]/80 px-4 py-2.5">
+                    <div className="flex items-center gap-3">
                       <span className="text-xs font-semibold text-white">Threat Alerts</span>
                       <span className="rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-rose-400">
                         {alerts.length}
@@ -789,7 +822,7 @@ export default function App() {
                       })
                     )}
                   </div>
-                  <div className="border-t border-white/10 bg-[#0B1120]/60 p-2">
+                  <div className="border-t border-white/10 bg-[#0A0A0C]/60 p-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -805,26 +838,51 @@ export default function App() {
               )}
             </div>
 
-            {/* Clean Profile Trigger & Dropdown */}
-            <div className="relative">
+            {/* 4. Help ? */}
+            <button
+              type="button"
+              onClick={() => navigate('/explainable')}
+              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+              aria-label="Explainable AI Help"
+              title="Explainable AI & Help"
+            >
+              <HelpCircle className="h-[18px] w-[18px] transition-colors group-hover:text-white" strokeWidth={1.75} />
+            </button>
+
+            {/* 5. Settings Gear */}
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+              aria-label="Settings"
+              title="System Settings"
+            >
+              <Settings className="h-[18px] w-[18px] transition-colors group-hover:text-white" strokeWidth={1.75} />
+            </button>
+
+            {/* User Profile Dropdown Pill (Far Right) */}
+            <div ref={profileRef} className="relative">
               <button
                 type="button"
                 onClick={() => {
                   setProfileOpen((p) => !p)
                   setNotifOpen(false)
+                  setThemeOpen(false)
                 }}
-                className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-left transition-colors hover:border-slate-600"
+                className="flex h-10 items-center gap-2.5 rounded-xl border border-zinc-800/80 bg-[#0d0d10] px-2.5 text-left transition-colors hover:border-zinc-700 hover:bg-zinc-900"
               >
-                <UserAvatar name={displayName} email={user.email} avatarUrl={user.avatar_url} size="sm" />
-                <div className="hidden min-w-0 text-xs sm:block">
-                  <div className="max-w-[140px] truncate font-medium leading-tight text-foreground">
+                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-amber-500/20 bg-amber-500/10">
+                  <Hexagon className="h-4 w-4 text-amber-400" strokeWidth={1.75} />
+                </div>
+                <div className="hidden min-w-0 sm:block">
+                  <div className="max-w-[140px] truncate text-xs font-semibold leading-tight text-zinc-100">
                     {displayName}
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] uppercase leading-tight text-slate-400">
-                    {user.role || 'user'}
+                  <div className="mt-0.5 text-[10px] font-medium uppercase leading-tight tracking-wider text-zinc-500">
+                    {user.role || 'USER'}
                   </div>
                 </div>
-                <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
+                <ChevronDown className="hidden h-3.5 w-3.5 text-zinc-400 sm:block" />
               </button>
 
               {profileOpen && (
@@ -894,7 +952,8 @@ export default function App() {
           </div>
         )}
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-5 sm:p-6 lg:p-8">
+        <main ref={mainRef} className="relative flex-1 overflow-y-auto bg-[#09090B] p-6">
+          <div className="mx-auto w-full max-w-[1600px]">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -921,6 +980,7 @@ export default function App() {
               </Routes>
             </motion.div>
           </AnimatePresence>
+          </div>
         </main>
       </div>
     </div>

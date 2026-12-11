@@ -395,8 +395,8 @@ export default function LoginPage() {
                 className={cn(
                   'mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all',
                   isLoading
-                    ? 'cursor-not-allowed bg-primary/60 text-background'
-                    : 'bg-primary text-background shadow-[0_0_20px_rgba(34,211,238,0.18)] hover:bg-primary/90',
+                    ? 'cursor-not-allowed bg-zinc-300 text-zinc-950'
+                    : 'bg-zinc-100 text-zinc-950 hover:bg-white',
                 )}
               >
                 {isLoading ? (

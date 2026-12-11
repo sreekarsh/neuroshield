@@ -146,7 +146,7 @@ const dateLabel = () =>
 function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-[#1f2937] px-4 py-3">
-      <span className="grid h-7 w-7 place-items-center rounded-md border border-[#1f2937] bg-[#111827] text-primary/90">
+      <span className="grid h-7 w-7 place-items-center rounded-md border border-[#1f2937] bg-[#111114] text-primary/90">
         {icon}
       </span>
       <h3 className="text-[10.5px] font-bold uppercase tracking-[1.1px] text-muted-foreground">{title}</h3>
@@ -312,7 +312,7 @@ export default function ProfileDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Account settings"
-        className="fixed inset-y-0 right-0 z-50 flex w-96 max-w-full animate-slide-in flex-col border-l border-[#1f2937] bg-[#111827] shadow-2xl"
+        className="fixed inset-y-0 right-0 z-50 flex w-96 max-w-full animate-slide-in flex-col border-l border-[#1f2937] bg-[#111114] shadow-2xl"
       >
         <div className="relative shrink-0 border-b border-[#1f2937]">
           <div className="h-16 bg-[radial-gradient(140%_160%_at_8%_0%,rgba(99,102,241,0.32)_0%,rgba(34,211,238,0.10)_48%,transparent_78%)]" />
@@ -416,7 +416,7 @@ export default function ProfileDrawer({
                       Read-only. Managed by your identity provider.
                     </span>
                   </label>
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#1f2937] bg-[#111827]/60 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#1f2937] bg-[#111114]/60 px-3 py-2.5">
                     <div>
                       <p className="text-[12.5px] font-medium text-foreground">Workspace role</p>
                       <p className="mt-0.5 text-[10.5px] text-muted-foreground">
@@ -435,7 +435,7 @@ export default function ProfileDrawer({
                 <div className="divide-y divide-[#1f2937]">
                   <div className="flex items-start justify-between gap-4 px-4 py-3.5">
                     <div className="flex gap-3">
-                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111827] text-warning/90">
+                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111114] text-warning/90">
                         {icons.warning}
                       </span>
                       <div>
@@ -453,7 +453,7 @@ export default function ProfileDrawer({
                   </div>
                   <div className="flex items-start justify-between gap-4 px-4 py-3.5">
                     <div className="flex gap-3">
-                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111827] text-primary/80">
+                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111114] text-primary/80">
                         {icons.mail}
                       </span>
                       <div>
@@ -528,7 +528,7 @@ export default function ProfileDrawer({
                         'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[10.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                         copied
                           ? 'border-success/30 bg-success/10 text-success'
-                          : 'border-[#1f2937] bg-[#111827] text-foreground hover:border-primary/40 hover:text-primary',
+                          : 'border-[#1f2937] bg-[#111114] text-foreground hover:border-primary/40 hover:text-primary',
                       )}
                     >
                       {copied ? icons.check : icons.copy}
@@ -546,7 +546,7 @@ export default function ProfileDrawer({
                       className="rounded-xl border border-[#1f2937] bg-[#0b0f19]/50 p-3.5 transition-colors hover:border-[#2b3a50]"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111827] text-primary/80">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111114] text-primary/80">
                           {icons.key}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -644,7 +644,7 @@ export default function ProfileDrawer({
                 <div className="space-y-2.5">
                   <div className="rounded-xl border border-[#1f2937] bg-[#0b0f19]/50 p-3.5">
                     <div className="flex items-start gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111827] text-primary/80">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111114] text-primary/80">
                         {icons.monitor}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -672,7 +672,7 @@ export default function ProfileDrawer({
                       className="rounded-xl border border-[#1f2937] bg-[#0b0f19]/50 p-3.5"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111827] text-primary/80">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#1f2937] bg-[#111114] text-primary/80">
                           {icons.phone}
                         </span>
                         <div className="min-w-0 flex-1">

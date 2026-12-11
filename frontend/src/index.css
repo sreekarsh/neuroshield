@@ -7,6 +7,22 @@
     color-scheme: dark;
   }
 
+  html[data-theme='midnight'] body {
+    background-color: #050816;
+  }
+
+  html[data-theme='midnight'] aside {
+    background-color: #070b1e;
+  }
+
+  html[data-theme='emerald'] body {
+    background-color: #06110e;
+  }
+
+  html[data-theme='emerald'] aside {
+    background-color: #081713;
+  }
+
   * {
     @apply box-border;
   }

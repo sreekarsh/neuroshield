@@ -322,7 +322,7 @@ export default function ProfilePage() {
       )}
 
       {/* Executive Identity Header Card */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111113]">
         <div className="relative border-b border-border bg-sidebar px-6 py-6">
           <div className="bg-cyber-grid pointer-events-none absolute inset-0 opacity-35" />
           <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -416,7 +416,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Main Tabbed Workspace */}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#111113]">
         <div className="flex border-b border-border bg-sidebar px-3">
           {[
             { id: 'overview' as const, label: 'Account Details', icon: UserIcon },
@@ -448,7 +448,7 @@ export default function ProfilePage() {
               {/* Left: Edit Form */}
               <form
                 onSubmit={handleSaveName}
-                className="flex flex-col justify-between space-y-5 rounded-xl border border-border bg-sidebar/70 p-5 lg:col-span-6"
+                className="flex flex-col justify-between space-y-5 rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-5 lg:col-span-6"
               >
                 <div className="space-y-4">
                   <div>
@@ -544,7 +544,7 @@ export default function ProfilePage() {
                       (nameInput.trim() === (profile?.name || '') &&
                         (avatarInput ?? null) === (profile?.avatar_url ?? null))
                     }
-                    className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-background transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-md bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {savingName ? 'Saving…' : 'Save Changes'}
                   </button>
@@ -553,7 +553,7 @@ export default function ProfilePage() {
 
               {/* Right: Role Permissions & Recent Activity */}
               <div className="space-y-5 lg:col-span-6">
-                <div className="rounded-xl border border-border bg-sidebar/70 p-5">
+                <div className="rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="h-4 w-4 text-primary" />
@@ -578,7 +578,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-border bg-sidebar/70 p-5">
+                <div className="rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Activity className="h-4 w-4 text-secondary" />
@@ -609,7 +609,7 @@ export default function ProfilePage() {
             <div className="space-y-5">
               <form
                 onSubmit={handleCreateKey}
-                className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-sidebar/70 p-4"
+                className="flex flex-wrap items-end gap-3 rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-4"
               >
                 <div className="min-w-[220px] flex-1 space-y-1.5">
                   <label htmlFor="key-label" className="block text-xs font-medium text-slate-300">
@@ -629,7 +629,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={creatingKey}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-background hover:bg-primary/90 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white hover:bg-primary/90 disabled:opacity-60"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {creatingKey ? 'Generating…' : 'Generate Key'}
@@ -653,7 +653,7 @@ export default function ProfilePage() {
                 </div>
               )}
 
-              <div className="divide-y divide-border rounded-xl border border-border bg-sidebar/70">
+              <div className="divide-y divide-border rounded-lg border border-white/[0.08] bg-[#0C0C0E]">
                 {apiKeys.length === 0 ? (
                   <div className="p-8 text-center text-xs text-muted-foreground">
                     No API keys generated for this account yet.
@@ -684,7 +684,7 @@ export default function ProfilePage() {
             <div className="grid gap-6 lg:grid-cols-12">
               <form
                 onSubmit={handleChangePassword}
-                className="space-y-4 rounded-xl border border-border bg-sidebar/70 p-5 lg:col-span-5"
+                className="space-y-4 rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-5 lg:col-span-5"
               >
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Update Password</h3>
@@ -727,13 +727,13 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={savingPw}
-                  className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-background hover:bg-primary/90 disabled:opacity-60"
+                  className="rounded-md bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white hover:bg-primary/90 disabled:opacity-60"
                 >
                   {savingPw ? 'Updating…' : 'Update Password'}
                 </button>
               </form>
 
-              <div className="rounded-xl border border-border bg-sidebar/70 p-5 lg:col-span-7">
+              <div className="rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-5 lg:col-span-7">
                 <h3 className="text-sm font-semibold text-foreground">Security Audit Log</h3>
                 <div className="mt-3 divide-y divide-border">
                   {auditLogs.length === 0 ? (

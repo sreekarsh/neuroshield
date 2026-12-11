@@ -193,28 +193,28 @@ export default function DetectionPage() {
               type="button"
               onClick={() => setMode('manual')}
               className={cn(
-                'flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors',
-                mode === 'manual' ? 'bg-primary text-background' : 'bg-sidebar text-muted-foreground hover:text-foreground',
+                'flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors',
+                mode === 'manual' ? 'bg-zinc-800 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200',
               )}
             >
-              <Shield className="h-4 w-4" />
+              <Shield className="h-3.5 w-3.5" />
               Manual Flow Entry
             </button>
             <button
               type="button"
               onClick={() => setMode('csv')}
               className={cn(
-                'flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors',
-                mode === 'csv' ? 'bg-primary text-background' : 'bg-sidebar text-muted-foreground hover:text-foreground',
+                'flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors',
+                mode === 'csv' ? 'bg-zinc-800 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200',
               )}
             >
-              <FileText className="h-4 w-4" />
+              <FileText className="h-3.5 w-3.5" />
               CSV Dataset Upload
             </button>
           </div>
 
           {mode === 'manual' ? (
-            <form onSubmit={handleManualPredict} className="space-y-4 rounded-2xl border border-border bg-card p-6">
+            <form onSubmit={handleManualPredict} className="relative space-y-4 overflow-hidden rounded-xl border border-white/[0.07] bg-[#111114] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-base font-semibold text-foreground">Network Flow Features</h2>
                 <div className="flex flex-wrap gap-1.5">
@@ -266,14 +266,14 @@ export default function DetectionPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-background hover:bg-primary/90 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(14,165,233,0.3)] transition-colors hover:bg-sky-400 disabled:opacity-60"
               >
                 <Brain className="h-4 w-4" />
                 {loading ? 'Running ML Inference…' : 'Analyze Network Flow'}
               </button>
             </form>
           ) : (
-            <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
+            <div className="relative space-y-4 overflow-hidden rounded-xl border border-white/[0.07] bg-[#111114] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
               <div>
                 <h2 className="font-display text-base font-semibold text-foreground">Upload Flow CSV</h2>
                 <p className="mt-1 text-xs text-muted-foreground">

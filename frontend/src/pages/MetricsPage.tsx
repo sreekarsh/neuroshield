@@ -136,27 +136,27 @@ export default function MetricsPage() {
                 <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
                   <div className="text-[11px] text-muted-foreground">Live Flows Analyzed</div>
                   <div className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-foreground">
-                    {live.total_events}
+                    {Number(live.total_events ?? 0)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
                   <div className="text-[11px] text-muted-foreground">Malicious Detection Rate</div>
                   <div className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-rose-400">
-                    {live.total_events > 0
-                      ? `${((live.malicious_events / live.total_events) * 100).toFixed(1)}%`
+                    {Number(live.total_events ?? 0) > 0
+                      ? `${((Number(live.malicious_events ?? 0) / Number(live.total_events ?? 1)) * 100).toFixed(1)}%`
                       : '0.0%'}
                   </div>
                 </div>
                 <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
                   <div className="text-[11px] text-muted-foreground">Active Incidents</div>
                   <div className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-amber-400">
-                    {live.active_incidents}
+                    {Number(live.active_incidents ?? 0)}
                   </div>
                 </div>
                 <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
                   <div className="text-[11px] text-muted-foreground">Live Avg Inference Latency</div>
                   <div className="mt-1 font-mono text-xl font-bold tabular-nums text-primary">
-                    {live.avg_detection_latency_ms.toFixed(2)} ms
+                    {Number(live.avg_detection_latency_ms ?? 0).toFixed(2)} ms
                   </div>
                 </div>
               </div>
