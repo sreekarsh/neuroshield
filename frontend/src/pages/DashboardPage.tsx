@@ -1,7 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Activity,
   AlertTriangle,
+  Archive,
   ArrowRight,
   Bot,
   CheckCircle2,
@@ -104,6 +106,7 @@ function formatLatency(ms: number): string {
 }
 
 export default function DashboardPage() {
+  const navigate = useNavigate()
   const [range, setRange] = useState<'24h' | '7d' | '30d'>('24h')
   const [data, setData] = useState<DashboardResponse | null>(null)
   const [agents, setAgents] = useState<AgentStatusRow[]>([])
@@ -353,10 +356,10 @@ export default function DashboardPage() {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-sm font-bold text-foreground">
+                <h2 className="font-sans text-sm font-semibold tracking-tight text-foreground">
                   Live Network Monitoring
                 </h2>
-                <span className="rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-warning">
+                <span className="rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-warning">
                   Dataset Replay · Simulation
                 </span>
               </div>
@@ -441,6 +444,16 @@ export default function DashboardPage() {
               <option value={2}>2x (2s)</option>
               <option value={3}>3x (1.3s)</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => navigate('/vault')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-300 transition-colors hover:bg-sky-500/20"
+              title="Archive current simulation telemetry to Vault"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              <span>Save to Vault</span>
+            </button>
           </div>
         </div>
 
@@ -494,7 +507,7 @@ export default function DashboardPage() {
                   <card.icon className="h-4 w-4" />
                 </div>
               </div>
-              <div className="mt-3 font-mono text-2xl font-bold tabular-nums text-foreground">
+              <div className="mt-3 font-sans text-2xl font-bold tracking-tight tabular-nums text-foreground">
                 {card.value}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">{card.sub}</div>
@@ -728,7 +741,7 @@ export default function DashboardPage() {
                   <div className="mt-1.5 flex items-center justify-between gap-1">
                     <span
                       className={cn(
-                        'rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase',
+                        'rounded px-1.5 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em]',
                         isRunningThis
                           ? 'bg-primary/15 text-primary'
                           : ag.status === 'completed'
@@ -740,7 +753,7 @@ export default function DashboardPage() {
                     >
                       {isRunningThis ? 'running' : ag.status}
                     </span>
-                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
                       {formatLatency(ag.execution_ms)}
                     </span>
                   </div>

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
+  Archive,
   BarChart3,
   Bell,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   Lightbulb,
   LogOut,
   Menu,
+  Palette,
   RefreshCw,
   Search,
   Settings,
@@ -36,6 +38,7 @@ import ExplainableAIDashboard from '@/pages/ExplainableAIDashboard'
 import ResponsePage from '@/pages/ResponsePage'
 import ReportsPage from '@/pages/ReportsPage'
 import MetricsPage from '@/pages/MetricsPage'
+import VaultPage from '@/pages/VaultPage'
 import SettingsPage from '@/pages/SettingsPage'
 import ProfilePage from '@/pages/ProfilePage'
 import NeuroShieldLogo from '@/components/brand/NeuroShieldLogo'
@@ -110,7 +113,13 @@ export default function App() {
   const [pendingCount, setPendingCount] = useState<number>(0)
   const [healthOpen, setHealthOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [notifRead, setNotifRead] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [themeMode, setThemeMode] = useState<'slate' | 'midnight' | 'emerald'>(() => {
+    const saved = localStorage.getItem('neuroshield_theme')
+    return saved === 'midnight' || saved === 'emerald' ? saved : 'slate'
+  })
+  const [themeOpen, setThemeOpen] = useState(false)
   const [tenant, setTenant] = useState('Prod-SOC-01 · Live')
   const [tenantOpen, setTenantOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
@@ -250,6 +259,7 @@ export default function App() {
     },
     { label: 'Reports', href: '/reports', icon: <FileText className="h-[18px] w-[18px]" strokeWidth={1.85} /> },
     { label: 'Metrics', href: '/metrics', icon: <BarChart3 className="h-[18px] w-[18px]" strokeWidth={1.85} /> },
+    { label: 'Vault', href: '/vault', icon: <Archive className="h-[18px] w-[18px]" strokeWidth={1.85} /> },
   ]
 
   const utilityNav: NavItem[] = [
@@ -436,7 +446,7 @@ export default function App() {
         <div className="flex-1 space-y-5 overflow-y-auto pr-0.5">
           <div>
             {!collapsed && (
-              <div className="px-3 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              <div className="px-3 pb-1.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                 Monitoring
               </div>
             )}
@@ -445,7 +455,7 @@ export default function App() {
 
           <div>
             {!collapsed && (
-              <div className="px-3 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              <div className="px-3 pb-1.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
                 Operations
               </div>
             )}
@@ -630,54 +640,166 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Notification Dropdown */}
+            {/* Theme Switcher */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setThemeOpen((p) => !p)
+                  setNotifOpen(false)
+                  setProfileOpen(false)
+                }}
+                className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-[#0F172A] text-slate-400 transition-colors hover:border-white/20 hover:text-white"
+                aria-label="Switch theme"
+                title="Switch SOC Theme"
+              >
+                <Palette className="h-4 w-4" />
+              </button>
+              {themeOpen && (
+                <div className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#0F172A]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                  <div className="px-2.5 py-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                    SOC Theme
+                  </div>
+                  {(
+                    [
+                      { id: 'slate', label: 'Dark Slate (Default)', dot: 'bg-sky-400' },
+                      { id: 'midnight', label: 'Midnight Cyber', dot: 'bg-indigo-400' },
+                      { id: 'emerald', label: 'Matrix Ops', dot: 'bg-emerald-400' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setThemeMode(t.id)
+                        localStorage.setItem('neuroshield_theme', t.id)
+                        document.documentElement.dataset.theme = t.id
+                        setThemeOpen(false)
+                      }}
+                      className={cn(
+                        'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors',
+                        themeMode === t.id
+                          ? 'bg-sky-500/15 font-medium text-white'
+                          : 'text-slate-300 hover:bg-white/[0.05]',
+                      )}
+                    >
+                      <span className={cn('h-2 w-2 rounded-full', t.dot)} />
+                      <span>{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Modernized Notification Dropdown */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => {
                   setNotifOpen((p) => !p)
                   setProfileOpen(false)
+                  setThemeOpen(false)
                 }}
-                className="relative grid h-9 w-9 place-items-center rounded-lg border border-border bg-card text-slate-400 transition-colors hover:border-slate-600 hover:text-foreground"
+                className="relative grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-[#0F172A] text-slate-400 transition-colors hover:border-white/20 hover:text-white"
                 aria-label="Notifications"
               >
                 <Bell className="h-4 w-4" />
-                {alerts.length > 0 && (
-                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-critical" />
+                {alerts.length > 0 && !notifRead && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold tabular-nums text-white shadow-[0_0_8px_rgba(244,63,94,0.7)]">
+                    {alerts.length}
+                  </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-border bg-card shadow-xl">
-                  <div className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-2.5 text-xs font-semibold">
-                    <span>Recent Threat Alerts</span>
-                    <span className="font-mono text-primary">{alerts.length}</span>
+                <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-white/10 bg-[#0F172A]/95 shadow-2xl backdrop-blur-xl">
+                  <div className="flex items-center justify-between border-b border-white/10 bg-[#0B1120]/80 px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-white">Threat Alerts</span>
+                      <span className="rounded-full bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-rose-400">
+                        {alerts.length}
+                      </span>
+                    </div>
+                    {alerts.length > 0 && (
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setNotifRead(true)}
+                          className="text-[11px] font-medium text-sky-400 transition-colors hover:text-sky-300"
+                        >
+                          Mark all read
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAlerts([])
+                            setNotifRead(true)
+                          }}
+                          className="text-[11px] font-medium text-rose-400 transition-colors hover:text-rose-300"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <div className="max-h-72 divide-y divide-border overflow-y-auto">
+                  <div className="max-h-72 divide-y divide-white/[0.06] overflow-y-auto">
                     {alerts.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-muted-foreground">
-                        No recent alerts loaded.
+                      <div className="p-6 text-center text-xs text-slate-400">
+                        All clear — no recent threat alerts.
                       </div>
                     ) : (
-                      alerts.map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => navigate(`/investigation/${a.id}`)}
-                          className="flex w-full items-start gap-2.5 px-4 py-2.5 text-left text-xs transition-colors hover:bg-white/[0.03]"
-                        >
-                          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-critical" />
-                          <div className="min-w-0">
-                            <div className="font-medium text-foreground">
-                              {a.threat_category} · {a.severity}
+                      alerts.map((a) => {
+                        const isCrit = (a.severity || '').toLowerCase() === 'critical'
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setNotifOpen(false)
+                              navigate(`/investigation/${a.id}`)
+                            }}
+                            className="flex w-full items-start gap-3 px-4 py-3 text-left text-xs transition-colors hover:bg-white/[0.04]"
+                          >
+                            <span
+                              className={cn(
+                                'mt-1 h-2 w-2 shrink-0 rounded-full',
+                                isCrit ? 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.7)]' : 'bg-amber-400',
+                              )}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate font-semibold text-slate-100">
+                                  {a.threat_category}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em]',
+                                    isCrit ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400',
+                                  )}
+                                >
+                                  {a.severity}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 truncate font-mono text-[11px] tabular-nums text-slate-400">
+                                Source {a.source_ip}
+                              </div>
                             </div>
-                            <div className="truncate font-mono text-[11px] text-muted-foreground">
-                              Source {a.source_ip}
-                            </div>
-                          </div>
-                        </button>
-                      ))
+                          </button>
+                        )
+                      })
                     )}
+                  </div>
+                  <div className="border-t border-white/10 bg-[#0B1120]/60 p-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false)
+                        navigate('/threats')
+                      }}
+                      className="w-full rounded-lg py-1.5 text-center text-xs font-medium text-sky-400 transition-colors hover:bg-white/[0.04] hover:text-sky-300"
+                    >
+                      View all threats &rarr;
+                    </button>
                   </div>
                 </div>
               )}
@@ -792,6 +914,7 @@ export default function App() {
                 <Route path="/response" element={<ResponsePage />} />
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="/metrics" element={<MetricsPage />} />
+                <Route path="/vault" element={<VaultPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />

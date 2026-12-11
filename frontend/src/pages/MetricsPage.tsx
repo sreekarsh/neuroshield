@@ -55,14 +55,29 @@ interface MetricsPayload {
   framework_comparison: FrameworkStage[]
 }
 
+interface LiveTelemetry {
+  total_events: number
+  normal_events: number
+  malicious_events: number
+  active_incidents: number
+  avg_detection_latency_ms: number
+}
+
 export default function MetricsPage() {
   const [data, setData] = useState<MetricsPayload | null>(null)
+  const [live, setLive] = useState<LiveTelemetry | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    apiFetch<MetricsPayload>('/api/models/metrics')
-      .then((res) => setData(res))
+    Promise.all([
+      apiFetch<MetricsPayload>('/api/models/metrics'),
+      apiFetch<LiveTelemetry>('/api/dashboard').catch(() => null),
+    ])
+      .then(([metricsRes, dashRes]) => {
+        setData(metricsRes)
+        if (dashRes) setLive(dashRes)
+      })
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load model metrics'))
       .finally(() => setLoading(false))
   }, [])
@@ -103,6 +118,51 @@ export default function MetricsPage() {
         </div>
       ) : (
         <>
+          {/* Live Runtime Telemetry Linked to Dashboard */}
+          {live && (
+            <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.04] p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
+                  <span className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-sky-300">
+                    Live Runtime Telemetry (Synced with Dashboard)
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                  {live.total_events} flows processed
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">Live Flows Analyzed</div>
+                  <div className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-foreground">
+                    {live.total_events}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">Malicious Detection Rate</div>
+                  <div className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-rose-400">
+                    {live.total_events > 0
+                      ? `${((live.malicious_events / live.total_events) * 100).toFixed(1)}%`
+                      : '0.0%'}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">Active Incidents</div>
+                  <div className="mt-1 font-sans text-xl font-bold tracking-tight tabular-nums text-amber-400">
+                    {live.active_incidents}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-white/[0.06] bg-card/80 px-3.5 py-2.5">
+                  <div className="text-[11px] text-muted-foreground">Live Avg Inference Latency</div>
+                  <div className="mt-1 font-mono text-xl font-bold tabular-nums text-primary">
+                    {live.avg_detection_latency_ms.toFixed(2)} ms
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Core Metric Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
             {[
