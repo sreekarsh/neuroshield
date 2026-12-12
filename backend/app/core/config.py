@@ -60,7 +60,7 @@ class Settings:
     CORS_ORIGINS: List[str] = _parse_origins(os.getenv("CORS_ORIGINS"))
 
     # Free-tier resource bounds (Render 512 MB RAM target)
-    MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_MB", "5")) * 1024 * 1024
+    MAX_UPLOAD_BYTES: int = int(os.getenv("MAX_UPLOAD_MB", "250")) * 1024 * 1024
     CSV_CHUNK_SIZE: int = int(os.getenv("CSV_CHUNK_SIZE", "250"))
     MAX_BATCH_SIZE: int = int(os.getenv("MAX_BATCH_SIZE", "200"))
     MAX_CONCURRENT_INVESTIGATIONS: int = int(os.getenv("MAX_CONCURRENT_INVESTIGATIONS", "2"))

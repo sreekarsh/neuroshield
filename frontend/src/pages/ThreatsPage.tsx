@@ -68,6 +68,7 @@ export default function ThreatsPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [days, setDays] = useState<string>('all')
   const [loading, setLoading] = useState(true)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [selectedDetail, setSelectedDetail] = useState<ThreatDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
@@ -195,6 +196,22 @@ export default function ThreatsPage() {
             <option value="7">Last 7d</option>
             <option value="30">Last 30d</option>
           </select>
+          {selectedIds.size > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const prevRaw = localStorage.getItem('neuroshield_cleared_threat_ids')
+                const prev = prevRaw ? (JSON.parse(prevRaw) as string[]) : []
+                const merged = Array.from(new Set([...prev, ...Array.from(selectedIds)]))
+                localStorage.setItem('neuroshield_cleared_threat_ids', JSON.stringify(merged))
+                setItems((cur) => cur.filter((t) => !selectedIds.has(t.id)))
+                setSelectedIds(new Set())
+              }}
+              className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-400 transition-colors hover:bg-rose-500/25"
+            >
+              Clear Selected ({selectedIds.size})
+            </button>
+          )}
         </div>
       </div>
 
@@ -204,6 +221,21 @@ export default function ThreatsPage() {
           <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-border bg-sidebar text-[11px] uppercase tracking-wider text-muted-foreground">
+                <th className="w-10 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all threats"
+                    checked={items.length > 0 && items.every((t) => selectedIds.has(t.id))}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedIds(new Set(items.map((t) => t.id)))
+                      } else {
+                        setSelectedIds(new Set())
+                      }
+                    }}
+                    className="h-3.5 w-3.5 rounded border-border bg-background accent-primary"
+                  />
+                </th>
                 <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Source → Destination</th>
                 <th className="px-4 py-3">Category</th>
@@ -234,6 +266,22 @@ export default function ThreatsPage() {
                     onClick={() => openDetail(t.id)}
                     className="cursor-pointer hover:bg-background/40"
                   >
+                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select threat ${t.id.slice(0, 8)}`}
+                        checked={selectedIds.has(t.id)}
+                        onChange={(e) => {
+                          setSelectedIds((prev) => {
+                            const next = new Set(prev)
+                            if (e.target.checked) next.add(t.id)
+                            else next.delete(t.id)
+                            return next
+                          })
+                        }}
+                        className="h-3.5 w-3.5 rounded border-border bg-background accent-primary"
+                      />
+                    </td>
                     <td className="px-4 py-3 font-mono text-primary">{t.id.slice(0, 8)}</td>
                     <td className="px-4 py-3 font-mono text-foreground">
                       {t.source_ip} → {t.destination_ip}:{t.destination_port}

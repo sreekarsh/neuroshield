@@ -24,6 +24,7 @@ interface PredictionSummary {
   confidence_score: number
   is_malicious: boolean
   severity: string
+  created_at?: string
 }
 
 interface ShapFeature {
@@ -158,6 +159,11 @@ export default function ExplainableAIDashboard() {
                 <div className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
                   {pred.source_ip} → {pred.destination_ip}
                 </div>
+                {pred.created_at && (
+                  <div className="mt-1 font-mono text-[10px] text-slate-500">
+                    {new Date(pred.created_at).toLocaleString()}
+                  </div>
+                )}
               </button>
             ))}
           </div>

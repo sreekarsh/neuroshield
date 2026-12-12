@@ -140,7 +140,7 @@ export default function VaultPage() {
           <tr>
             <td>${t.id.slice(0, 8)}</td>
             <td>${t.source_ip} &rarr; ${t.destination_ip}</td>
-            <td>${t.attack_category}</td>
+            <td>${t.attack_category || (t as { threat_category?: string; category?: string }).threat_category || (t as { category?: string }).category || 'Unknown'}</td>
             <td>${t.severity}</td>
             <td>${Number(t.risk_score ?? 0).toFixed(1)}</td>
           </tr>`,
@@ -252,7 +252,7 @@ export default function VaultPage() {
           {snapshots.map((snap) => (
             <div
               key={snap.id}
-              className="flex flex-col justify-between rounded-xl border border-border border-t-white/10 bg-card p-5"
+              className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-white/[0.08] bg-[#111114] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] transition-all duration-300 before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/40 before:to-transparent hover:-translate-y-0.5 hover:border-violet-500/35 hover:shadow-[0_0_28px_rgba(139,92,246,0.14)]"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -269,22 +269,22 @@ export default function VaultPage() {
                   </span>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-white/[0.06] bg-sidebar/70 p-3 text-center">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Malicious</div>
-                    <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-rose-400">
+                <div className="mt-4 grid grid-cols-3 gap-2.5">
+                  <div className="rounded-lg border border-white/[0.06] bg-[#0B0B0E]/90 p-3 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400">Malicious</div>
+                    <div className="mt-1 font-mono text-sm font-bold tabular-nums text-rose-400 drop-shadow-[0_0_8px_rgba(244,63,94,0.35)]">
                       {snap.maliciousEvents}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Active</div>
-                    <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-amber-400">
+                  <div className="rounded-lg border border-white/[0.06] bg-[#0B0B0E]/90 p-3 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400">Active</div>
+                    <div className="mt-1 font-mono text-sm font-bold tabular-nums text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.35)]">
                       {snap.activeIncidents}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Latency</div>
-                    <div className="mt-0.5 font-mono text-sm font-bold tabular-nums text-primary">
+                  <div className="rounded-lg border border-white/[0.06] bg-[#0B0B0E]/90 p-3 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400">Latency</div>
+                    <div className="mt-1 font-mono text-sm font-bold tabular-nums text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.35)]">
                       {Number(snap.avgLatencyMs ?? 0).toFixed(2)} ms
                     </div>
                   </div>

@@ -116,7 +116,7 @@ def generate_csv_bytes(db: Session, report: Report) -> bytes:
 def generate_pdf_bytes(db: Session, report: Report) -> bytes:
     payload = build_report_payload(db, report.threat_id)
     if not HAS_FPDF:
-        # Minimal valid plain-text fallback if fpdf2 is missing
+        # Pure-Python minimal valid PDF-1.4 fallback when fpdf2 is not installed
         lines = [
             f"NeuroShield Security Report | ID: {report.id}",
             f"Generated: {report.created_at.isoformat() if report.created_at else ''}",
@@ -126,10 +126,41 @@ def generate_pdf_bytes(db: Session, report: Report) -> bytes:
         for item in payload["items"]:
             t: Threat = item["threat"]
             inv: Optional[Investigation] = item["investigation"]
-            lines.append(f"- {t.id} | {t.threat_category} | {t.severity} | Risk {t.risk_score} | {t.source_ip}")
-            if inv:
-                lines.append(f"  Summary: {inv.summary}")
-        return "\n".join(lines).encode("utf-8")
+            lines.append(f"- {t.id[:8]} | {t.threat_category} | {t.severity} | Risk {t.risk_score} | {t.source_ip}")
+            if inv and inv.summary:
+                lines.append(f"  Summary: {_ascii_safe(inv.summary)[:100]}")
+
+        def _pdf_escape(s: str) -> str:
+            return _ascii_safe(s).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+        text_ops = ["BT", "/F1 11 Tf", "50 760 Td", "14 TL"]
+        for idx, line in enumerate(lines[:45]):
+            safe_line = _pdf_escape(line)
+            if idx == 0:
+                text_ops.append(f"({safe_line}) Tj")
+            else:
+                text_ops.append(f"T* ({safe_line}) Tj")
+        text_ops.append("ET")
+        stream_data = "\n".join(text_ops).encode("latin-1", errors="replace")
+
+        objs = [
+            b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+            b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+            b"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+            f"4 0 obj\n<< /Length {len(stream_data)} >>\nstream\n".encode("latin-1") + stream_data + b"\nendstream\nendobj\n",
+            b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+        ]
+        out = bytearray(b"%PDF-1.4\n")
+        offsets = [0]
+        for obj in objs:
+            offsets.append(len(out))
+            out.extend(obj)
+        xref_pos = len(out)
+        out.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("latin-1"))
+        for off in offsets[1:]:
+            out.extend(f"{off:010d} 00000 n \n".encode("latin-1"))
+        out.extend(f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("latin-1"))
+        return bytes(out)
 
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)

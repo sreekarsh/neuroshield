@@ -299,9 +299,13 @@ export default function ProfilePage() {
   const memberSince = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : '—'
-  const lastLogin = profile?.last_login_at
-    ? new Date(profile.last_login_at).toLocaleString()
-    : 'Current session'
+  const parseUtcDate = (ts?: string | null) => {
+    if (!ts) return null
+    const normalized = ts.endsWith('Z') || ts.includes('+') ? ts : `${ts}Z`
+    return new Date(normalized)
+  }
+
+  const lastLogin = parseUtcDate(profile?.last_login_at)?.toLocaleString() || 'Current session'
   const isAdmin = (profile?.role || '').toLowerCase() === 'admin'
 
   const permissions = [
@@ -609,7 +613,7 @@ export default function ProfilePage() {
                       <div key={log.id} className="flex items-center justify-between gap-2 py-2 text-xs">
                         <span className="font-mono text-slate-200">{log.action}</span>
                         <span className="font-mono text-[11px] text-muted-foreground">
-                          {new Date(log.created_at).toLocaleTimeString()}
+                          {parseUtcDate(log.created_at)?.toLocaleTimeString() ?? ''}
                         </span>
                       </div>
                     ))}
@@ -656,6 +660,7 @@ export default function ProfilePage() {
                     onClick={() => {
                       navigator.clipboard.writeText(revealedKey)
                       setNotice('Copied API key to clipboard.')
+                      setRevealedKey(null)
                     }}
                     className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-primary"
                   >

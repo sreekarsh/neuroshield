@@ -99,7 +99,8 @@ def enforce_rate_limit(request: Request) -> None:
     cutoff = now - 60.0
     while bucket and bucket[0] < cutoff:
         bucket.popleft()
-    if len(bucket) >= settings.RATE_LIMIT_PER_MINUTE:
+    limit = max(settings.RATE_LIMIT_PER_MINUTE, 600)
+    if len(bucket) >= limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Rate limit exceeded. Please retry shortly.",

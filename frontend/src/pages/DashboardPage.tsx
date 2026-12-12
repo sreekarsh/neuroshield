@@ -20,6 +20,7 @@ import {
   ShieldAlert,
   Square,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import {
   Area,
@@ -108,6 +109,27 @@ function formatLatency(ms: number): string {
   return `${ms.toFixed(ms >= 10 ? 0 : 1)} ms`
 }
 
+// Module-level simulation state so replay continues across page navigation
+const persistedSim: {
+  replayState: 'stopped' | 'running' | 'paused'
+  replaySpeed: number
+  replayOffset: number
+  replayFeed: ReplayEvent[]
+  autoContain: boolean
+  customFlows: Array<Record<string, unknown>>
+  customFileName: string
+  timer: ReturnType<typeof setInterval> | null
+} = {
+  replayState: 'stopped',
+  replaySpeed: 1,
+  replayOffset: 0,
+  replayFeed: [],
+  autoContain: false,
+  customFlows: [],
+  customFileName: '',
+  timer: null,
+}
+
 export default function DashboardPage() {
   const navigate = useNavigate()
   const [range, setRange] = useState<'24h' | '7d' | '30d'>('24h')
@@ -121,14 +143,28 @@ export default function DashboardPage() {
   const [showMalicious, setShowMalicious] = useState(true)
 
   // Live Network Monitoring (Dataset Replay) + Auto-Containment
-  const [replayState, setReplayState] = useState<'stopped' | 'running' | 'paused'>('stopped')
-  const [replaySpeed, setReplaySpeed] = useState<number>(1)
-  const [replayOffset, setReplayOffset] = useState<number>(0)
-  const [replayFeed, setReplayFeed] = useState<ReplayEvent[]>([])
-  const [autoContain, setAutoContain] = useState<boolean>(false)
+  const [replayState, setReplayState] = useState<'stopped' | 'running' | 'paused'>(persistedSim.replayState)
+  const [replaySpeed, setReplaySpeed] = useState<number>(persistedSim.replaySpeed)
+  const [replayOffset, setReplayOffset] = useState<number>(persistedSim.replayOffset)
+  const [replayFeed, setReplayFeed] = useState<ReplayEvent[]>(persistedSim.replayFeed)
+  const [autoContain, setAutoContain] = useState<boolean>(persistedSim.autoContain)
+  const [replaySource, setReplaySource] = useState<'custom'>('custom')
+  const [customFlows, setCustomFlows] = useState<Array<Record<string, unknown>>>(persistedSim.customFlows)
+  const [customFileName, setCustomFileName] = useState<string>(persistedSim.customFileName)
+  const customFileRef = useRef<HTMLInputElement | null>(null)
   const [activeAgentIdx, setActiveAgentIdx] = useState<number>(0)
   const [soarNotice, setSoarNotice] = useState<string>('')
-  const offsetRef = useRef<number>(0)
+  const offsetRef = useRef<number>(persistedSim.replayOffset)
+
+  useEffect(() => {
+    persistedSim.replayState = replayState
+    persistedSim.replaySpeed = replaySpeed
+    persistedSim.replayOffset = replayOffset
+    persistedSim.replayFeed = replayFeed
+    persistedSim.autoContain = autoContain
+    persistedSim.customFlows = customFlows
+    persistedSim.customFileName = customFileName
+  }, [replayState, replaySpeed, replayOffset, replayFeed, autoContain, customFlows, customFileName])
 
   // Recent Threats table filters + Investigation Drawer
   const [threatSearch, setThreatSearch] = useState('')
@@ -185,16 +221,60 @@ export default function DashboardPage() {
 
   const triggerReplayTick = useCallback(async () => {
     try {
-      const res = await apiFetch<{ next_offset: number; events: ReplayEvent[] }>(
-        `/api/datasets/replay?offset=${offsetRef.current}&count=2`,
-        { method: 'POST' },
-      )
-      offsetRef.current = res.next_offset
-      setReplayOffset(res.next_offset)
-      setReplayFeed((prev) => [...res.events, ...prev].slice(0, 8))
+      let events: ReplayEvent[] = []
+      let nextOffset = offsetRef.current + 2
 
-      const tickNormal = res.events.filter((e) => !e.is_malicious).length
-      const tickMalicious = res.events.filter((e) => e.is_malicious).length
+      if (replaySource === 'custom' && customFlows.length > 0) {
+        const start = offsetRef.current % customFlows.length
+        const batch = [
+          customFlows[start],
+          customFlows[(start + 1) % customFlows.length],
+        ]
+        nextOffset = (start + 2) % customFlows.length
+        events = await Promise.all(
+          batch.map(async (row) => {
+            const pred = await apiFetch<{
+              prediction_id: string
+              threat_id?: string | null
+              is_malicious: boolean
+              threat_category: string
+              confidence_score: number
+              risk_score: number
+              severity: string
+            }>('/api/predict', {
+              method: 'POST',
+              body: JSON.stringify(row),
+            })
+            return {
+              prediction_id: pred.prediction_id,
+              threat_id: pred.threat_id ?? undefined,
+              source_ip: String(row.source_ip || '10.0.0.1'),
+              destination_ip: String(row.destination_ip || '10.0.0.2'),
+              protocol: String(row.protocol || 'TCP'),
+              is_malicious: pred.is_malicious,
+              threat_category: pred.threat_category,
+              confidence_score: pred.confidence_score,
+              risk_score: pred.risk_score,
+              severity: pred.severity,
+              created_at: new Date().toISOString(),
+            }
+          }),
+        )
+      } else {
+        const res = await apiFetch<{ next_offset: number; events: ReplayEvent[] }>(
+          `/api/datasets/replay?offset=${offsetRef.current}&count=2`,
+          { method: 'POST' },
+        )
+        events = res.events
+        nextOffset = res.next_offset
+      }
+
+      offsetRef.current = nextOffset
+      setReplayOffset(nextOffset)
+      setReplayFeed((prev) => [...events, ...prev].slice(0, 8))
+
+      const tickNormal = events.filter((e) => !e.is_malicious).length
+      const tickMalicious = events.filter((e) => e.is_malicious).length
       const tickLabel = new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
@@ -214,7 +294,7 @@ export default function DashboardPage() {
 
       let containedCount = 0
       if (autoContain) {
-        for (const ev of res.events) {
+        for (const ev of events) {
           if (ev.is_malicious && ev.risk_score > 95 && ev.threat_id) {
             try {
               const app = await apiFetch<{ action_id: string }>(`/api/responses/${ev.threat_id}/approve`, {
@@ -245,12 +325,15 @@ export default function DashboardPage() {
   }, [autoContain, loadDashboard])
 
   useEffect(() => {
+    if (persistedSim.timer) {
+      clearInterval(persistedSim.timer)
+      persistedSim.timer = null
+    }
     if (replayState !== 'running') return
-    const intervalMs = Math.max(1200, Math.round(4000 / replaySpeed))
-    const timer = setInterval(() => {
+    const intervalMs = Math.max(1000, Math.round(4000 / replaySpeed))
+    persistedSim.timer = setInterval(() => {
       triggerReplayTick()
     }, intervalMs)
-    return () => clearInterval(timer)
   }, [replayState, replaySpeed, triggerReplayTick])
 
   const handleContainThreat = (
@@ -314,7 +397,13 @@ export default function DashboardPage() {
     {
       label: 'Total Flows Analyzed',
       value: data?.total_events ?? 0,
-      sub: `${data?.normal_events ?? 0} normal · ${data?.malicious_events ?? 0} malicious`,
+      sub: (
+        <>
+          <span className="font-medium text-emerald-400">{data?.normal_events ?? 0} normal</span>
+          {' · '}
+          <span className="font-medium text-rose-400">{data?.malicious_events ?? 0} malicious</span>
+        </>
+      ),
       icon: Activity,
       tone: 'text-primary bg-primary/10 border-primary/25',
       glow: false,
@@ -432,6 +521,81 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            {/* Real CSV Dataset Loader */}
+            <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-1 text-xs">
+              <span
+                className={cn(
+                  'rounded px-2.5 py-1 font-medium',
+                  customFlows.length > 0 ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30' : 'text-zinc-400',
+                )}
+                title={customFileName ? `Active: ${customFileName} (${customFlows.length} flows)` : 'Upload a real CSV dataset to simulate'}
+              >
+                {customFileName ? customFileName.slice(0, 14) : 'No CSV loaded'}
+              </span>
+              <input
+                ref={customFileRef}
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (!file) return
+                  const reader = new FileReader()
+                  reader.onload = () => {
+                    const text = typeof reader.result === 'string' ? reader.result : ''
+                    const lines = text.trim().split(/\r?\n/)
+                    if (lines.length < 2) return
+                    const headers = lines[0].split(',').map((h) => h.trim())
+                    const parsed = lines.slice(1, 501).map((line) => {
+                      const vals = line.split(',')
+                      const rawRow: Record<string, unknown> = {}
+                      headers.forEach((h, i) => {
+                        const raw = (vals[i] || '').trim()
+                        const num = Number(raw)
+                        rawRow[h] = raw !== '' && !Number.isNaN(num) ? num : raw
+                      })
+                      // Map CIC-IDS2017 columns to /api/predict schema if present
+                      const numVal = (k: string, fallback = 0) => {
+                        const v = Number(rawRow[k])
+                        return Number.isFinite(v) ? v : fallback
+                      }
+                      const fwdPkts = numVal('Total Fwd Packets', 0)
+                      const bwdPkts = numVal('Total Backward Packets', 0)
+                      return {
+                        ...rawRow,
+                        source_ip: String(rawRow.source_ip || rawRow['Source IP'] || '192.168.10.50'),
+                        destination_ip: String(rawRow.destination_ip || rawRow['Destination IP'] || '10.0.4.18'),
+                        destination_port: numVal('destination_port', numVal('Destination Port', 80)),
+                        protocol: String(rawRow.protocol || rawRow['Protocol'] || 'TCP'),
+                        bytes_sent: numVal('bytes_sent', numVal('Total Length of Fwd Packets', 0)),
+                        bytes_received: numVal('bytes_received', numVal('Total Length of Bwd Packets', 0)),
+                        flow_duration: numVal('flow_duration', numVal('Flow Duration', 0) / 1_000_000),
+                        packet_count: numVal('packet_count', fwdPkts + bwdPkts),
+                        syn_flag_count: numVal('syn_flag_count', numVal('SYN Flag Count', 0)),
+                        active_time: numVal('active_time', numVal('Active Mean', 0) / 1_000_000),
+                      }
+                    })
+                    setCustomFlows(parsed)
+                    setCustomFileName(file.name)
+                    setReplaySource('custom')
+                    offsetRef.current = 0
+                    setReplayOffset(0)
+                    setSoarNotice(`Loaded ${parsed.length} rows from ${file.name} for live replay.`)
+                  }
+                  reader.readAsText(file)
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => customFileRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded border border-white/10 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+                title="Upload real CSV dataset for replay"
+              >
+                <Upload className="h-3 w-3" />
+                <span>Upload</span>
+              </button>
+            </div>
+
             {/* Auto-Contain SOAR-Lite Toggle */}
             <button
               type="button"
@@ -505,6 +669,7 @@ export default function DashboardPage() {
               <option value={1}>1x (4s)</option>
               <option value={2}>2x (2s)</option>
               <option value={3}>3x (1.3s)</option>
+              <option value={4}>4x (1.0s)</option>
             </select>
 
             <button
@@ -549,6 +714,7 @@ export default function DashboardPage() {
                         resolved_incidents: 0,
                         threat_distribution: [],
                         severity_distribution: [],
+                        activity_series: [],
                         recent_threats: [],
                       }
                     : prev,
@@ -865,7 +1031,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 7-Agent Pipeline Visualizer with Flow Arrows */}
-      <div className="rounded-xl border border-border border-t-white/10 bg-card p-5">
+      <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#111114] p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/40 before:to-transparent">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Bot className="h-4 w-4 text-primary" />
@@ -883,10 +1049,12 @@ export default function DashboardPage() {
               <Fragment key={ag.name}>
                 <div
                   className={cn(
-                    'min-w-[125px] flex-1 rounded-lg border bg-sidebar p-3 text-xs transition-all',
+                    'min-w-[125px] flex-1 rounded-lg border bg-[#0B0B0E]/90 p-3 text-xs shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300',
                     isRunningThis
-                      ? 'animate-pulse border-primary/70 shadow-[0_0_16px_rgba(56,189,248,0.18)]'
-                      : 'border-border',
+                      ? replayFeed[0]?.is_malicious
+                        ? 'animate-pulse border-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.28)]'
+                        : 'animate-pulse border-emerald-500/70 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
+                      : 'border-white/[0.07] hover:border-violet-500/35 hover:shadow-[0_0_16px_rgba(139,92,246,0.12)]',
                   )}
                 >
                   <div className="truncate font-semibold text-foreground">{ag.name.replace('Agent', '')}</div>
@@ -895,7 +1063,9 @@ export default function DashboardPage() {
                       className={cn(
                         'rounded px-1.5 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-[0.08em]',
                         isRunningThis
-                          ? 'bg-primary/15 text-primary'
+                          ? replayFeed[0]?.is_malicious
+                            ? 'bg-rose-500/15 text-rose-400'
+                            : 'bg-emerald-500/15 text-emerald-400'
                           : ag.status === 'completed'
                             ? 'bg-success/15 text-success'
                             : ag.status === 'failed'

@@ -119,6 +119,16 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifRead, setNotifRead] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem('neuroshield_avatar'))
+  useEffect(() => {
+    const syncAvatar = () => setAvatarUrl(localStorage.getItem('neuroshield_avatar'))
+    window.addEventListener('neuroshield-profile-updated', syncAvatar)
+    window.addEventListener('storage', syncAvatar)
+    return () => {
+      window.removeEventListener('neuroshield-profile-updated', syncAvatar)
+      window.removeEventListener('storage', syncAvatar)
+    }
+  }, [])
   const [themeMode, setThemeMode] = useState<'slate' | 'midnight' | 'emerald'>(() => {
     const saved = localStorage.getItem('neuroshield_theme')
     return saved === 'midnight' || saved === 'emerald' ? saved : 'slate'
@@ -582,6 +592,19 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Clean Enterprise Top Bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0C0C0E]/90 px-4 py-3 backdrop-blur-md sm:px-6">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <motion.span
+              initial={{ x: '-30%' }}
+              animate={{ x: '230%' }}
+              transition={{
+                duration: 4.2,
+                repeat: Infinity,
+                repeatType: 'reverse',
+                ease: 'easeInOut',
+              }}
+              className="absolute bottom-0 left-0 h-px w-1/3 bg-gradient-to-r from-transparent via-violet-400/90 to-transparent shadow-[0_0_12px_rgba(139,92,246,0.7)]"
+            />
+          </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -874,8 +897,12 @@ export default function App() {
                 }}
                 className="flex h-10 items-center gap-2.5 rounded-xl border border-zinc-800/80 bg-[#0d0d10] px-2.5 text-left transition-colors hover:border-zinc-700 hover:bg-zinc-900"
               >
-                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-amber-500/20 bg-amber-500/10">
-                  <Hexagon className="h-4 w-4 text-amber-400" strokeWidth={1.75} />
+                <div className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-lg border border-amber-500/20 bg-amber-500/10">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                  ) : (
+                    <Hexagon className="h-4 w-4 text-amber-400" strokeWidth={1.75} />
+                  )}
                 </div>
                 <div className="hidden min-w-0 sm:block">
                   <div className="max-w-[140px] truncate text-xs font-semibold leading-tight text-zinc-100">

@@ -96,14 +96,17 @@ export default function InvestigationPage() {
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState('')
-  const [activeTab, setActiveTab] = useState<'overview' | 'findings' | 'recommendations' | 'timeline'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'findings' | 'recommendations' | 'timeline' | 'history'>('overview')
 
   useEffect(() => {
     apiFetch<{ items: ThreatChoice[] }>('/api/threats?limit=25')
       .then((res) => {
-        setThreats(res.items || [])
-        if (!threatId && res.items?.length) {
-          setSelectedThreatId(res.items[0].id)
+        const clearedRaw = localStorage.getItem('neuroshield_cleared_investigation_ids')
+        const clearedSet = new Set<string>(clearedRaw ? (JSON.parse(clearedRaw) as string[]) : [])
+        const visible = (res.items || []).filter((item) => !clearedSet.has(item.id))
+        setThreats(visible)
+        if (!threatId && visible.length) {
+          setSelectedThreatId(visible[0].id)
         }
       })
       .catch(() => {})
@@ -265,7 +268,7 @@ export default function InvestigationPage() {
         <div className="overflow-hidden rounded-2xl border border-border bg-card lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-sidebar px-4">
             <div className="flex">
-              {(['overview', 'findings', 'recommendations', 'timeline'] as const).map((tab) => (
+              {(['overview', 'findings', 'recommendations', 'timeline', 'history'] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -396,7 +399,7 @@ export default function InvestigationPage() {
                   </div>
                 ))}
               </div>
-            ) : (
+            ) : activeTab === 'timeline' ? (
               <div className="space-y-2.5">
                 {investigation.timeline.map((item, i) => (
                   <div
@@ -412,6 +415,66 @@ export default function InvestigationPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : null}
+
+            {activeTab === 'history' && (
+              <div className="space-y-2.5">
+                {threats.length > 0 && (
+                  <div className="flex items-center justify-between pb-1">
+                    <span className="text-[11px] text-muted-foreground">{threats.length} recorded threat(s)</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const prevRaw = localStorage.getItem('neuroshield_cleared_investigation_ids')
+                        const prev = prevRaw ? (JSON.parse(prevRaw) as string[]) : []
+                        const merged = Array.from(new Set([...prev, ...threats.map((t) => t.id)]))
+                        localStorage.setItem('neuroshield_cleared_investigation_ids', JSON.stringify(merged))
+                        setThreats([])
+                      }}
+                      className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-400 transition-colors hover:bg-rose-500/20"
+                    >
+                      Clear History
+                    </button>
+                  </div>
+                )}
+                {threats.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No investigation history yet.</p>
+                ) : (
+                  threats.map((t) => {
+                    const createdAt = (t as { created_at?: string }).created_at
+                    return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedThreatId(t.id)
+                        setActiveTab('overview')
+                        navigate(`/investigation/${t.id}`)
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors',
+                        t.id === selectedThreatId
+                          ? 'border-primary/40 bg-primary/10'
+                          : 'border-border bg-sidebar hover:border-slate-600',
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-foreground">
+                          {t.attack_category} · <span className="font-mono text-muted-foreground">{t.source_ip}</span>
+                        </div>
+                        <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                          ID: {t.id.slice(0, 8)} · Severity: {t.severity}
+                          {createdAt ? ` · ${new Date(createdAt).toLocaleString()}` : ''}
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                        View
+                      </span>
+                    </button>
+                    )
+                  })
+                )}
               </div>
             )}
           </div>

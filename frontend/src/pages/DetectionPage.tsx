@@ -204,8 +204,10 @@ export default function DetectionPage() {
               type="button"
               onClick={() => setMode('csv')}
               className={cn(
-                'flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-colors',
-                mode === 'csv' ? 'bg-zinc-800 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200',
+                'flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition-all',
+                mode === 'csv'
+                  ? 'border border-white/10 bg-gradient-to-b from-white/[0.1] to-white/[0.03] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                  : 'text-slate-400 hover:text-slate-200',
               )}
             >
               <FileText className="h-3.5 w-3.5" />
@@ -277,17 +279,19 @@ export default function DetectionPage() {
               <div>
                 <h2 className="font-display text-base font-semibold text-foreground">Upload Flow CSV</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Supports CIC-IDS2017 or NeuroShield CSV schemas. Max 5 MB file, chunk-processed up to 200 rows per batch.
+                  Supports CIC-IDS2017 or NeuroShield CSV schemas. Max 250 MB file, chunk-processed up to 200 rows per batch.
                 </p>
               </div>
 
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-sidebar/60 p-8 text-center hover:border-primary/40">
-                <Upload className="h-8 w-8 text-primary" />
-                <span className="mt-2 text-sm font-medium text-foreground">
+              <label className="group flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#0C0C0E]/80 p-8 text-center transition-all hover:border-sky-400/50 hover:bg-sky-500/[0.03]">
+                <div className="grid h-12 w-12 place-items-center rounded-xl border border-sky-500/25 bg-sky-500/10 text-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.15)] transition-transform group-hover:scale-105">
+                  <Upload className="h-5 w-5" />
+                </div>
+                <span className="mt-3 text-sm font-semibold text-white">
                   {csvFile ? csvFile.name : 'Choose a .csv network-flow file'}
                 </span>
-                <span className="mt-1 text-xs text-muted-foreground">
-                  {csvFile ? `${(csvFile.size / 1024).toFixed(1)} KB` : 'Click to browse local filesystem'}
+                <span className="mt-1 text-xs text-slate-400">
+                  {csvFile ? `${(csvFile.size / (1024 * 1024)).toFixed(2)} MB ready` : 'Click to browse local filesystem (CIC-IDS2017)'}
                 </span>
                 <input
                   type="file"
@@ -301,7 +305,7 @@ export default function DetectionPage() {
                 type="button"
                 onClick={handleCsvUpload}
                 disabled={!csvFile || loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-background hover:bg-primary/90 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(14,165,233,0.3)] transition-colors hover:bg-sky-400 disabled:opacity-50"
               >
                 {loading ? 'Analyzing Batch…' : 'Upload & Run Batch Prediction'}
               </button>

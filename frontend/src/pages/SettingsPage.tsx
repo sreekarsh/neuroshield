@@ -69,17 +69,24 @@ export default function SettingsPage() {
       return {}
     }
   })()
-  const [fullName, setFullName] = useState(storedUser.name || 'SOC Analyst')
+  const savedAccount = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('neuroshield_settings_profile') || '{}') as Record<string, string>
+    } catch {
+      return {}
+    }
+  })()
+  const [fullName, setFullName] = useState(savedAccount.fullName || storedUser.name || 'SOC Analyst')
   const [email] = useState(storedUser.email || 'analyst@neuroshield.ai')
-  const [jobTitle, setJobTitle] = useState('Security Engineer')
-  const [department, setDepartment] = useState('SOC Operations')
-  const [phone, setPhone] = useState('+1 (555) 123-4567')
-  const [location, setLocation] = useState('')
-  const [bio, setBio] = useState('')
-  const [githubUrl, setGithubUrl] = useState('')
-  const [linkedinUrl, setLinkedinUrl] = useState('')
-  const [twitterUrl, setTwitterUrl] = useState('')
-  const [websiteUrl, setWebsiteUrl] = useState('')
+  const [jobTitle, setJobTitle] = useState(savedAccount.jobTitle ?? 'Security Engineer')
+  const [department, setDepartment] = useState(savedAccount.department ?? 'SOC Operations')
+  const [phone, setPhone] = useState(savedAccount.phone ?? '+1 (555) 123-4567')
+  const [location, setLocation] = useState(savedAccount.location ?? '')
+  const [bio, setBio] = useState(savedAccount.bio ?? '')
+  const [githubUrl, setGithubUrl] = useState(savedAccount.githubUrl ?? '')
+  const [linkedinUrl, setLinkedinUrl] = useState(savedAccount.linkedinUrl ?? '')
+  const [twitterUrl, setTwitterUrl] = useState(savedAccount.twitterUrl ?? '')
+  const [websiteUrl, setWebsiteUrl] = useState(savedAccount.websiteUrl ?? '')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem('neuroshield_avatar'))
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -343,6 +350,7 @@ export default function SettingsPage() {
                     if (result) {
                       setAvatarUrl(result)
                       localStorage.setItem('neuroshield_avatar', result)
+                      window.dispatchEvent(new Event('neuroshield-profile-updated'))
                       setNotice('Profile photo updated.')
                     }
                   }
@@ -398,8 +406,8 @@ export default function SettingsPage() {
               e.preventDefault()
               setPwError('')
               setNotice('')
-              if (newPassword.length < 6) {
-                setPwError('New password must be at least 6 characters.')
+              if (newPassword.length < 8) {
+                setPwError('New password must be at least 8 characters.')
                 return
               }
               if (newPassword !== confirmPassword) {
@@ -408,7 +416,7 @@ export default function SettingsPage() {
               }
               setSavingPw(true)
               try {
-                await apiFetch('/api/profile/password', {
+                await apiFetch('/api/auth/change-password', {
                   method: 'POST',
                   body: JSON.stringify({
                     current_password: currentPassword,
