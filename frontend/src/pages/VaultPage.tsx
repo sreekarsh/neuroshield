@@ -30,11 +30,18 @@ interface VaultSnapshot {
   }>
 }
 
-const VAULT_STORAGE_KEY = 'neuroshield_vault_snapshots'
+function getVaultStorageKey(): string {
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}') as { email?: string }
+    return `neuroshield_vault_snapshots:${(u.email || 'default').toLowerCase()}`
+  } catch {
+    return 'neuroshield_vault_snapshots:default'
+  }
+}
 
 function loadSnapshots(): VaultSnapshot[] {
   try {
-    const raw = localStorage.getItem(VAULT_STORAGE_KEY)
+    const raw = localStorage.getItem(getVaultStorageKey())
     return raw ? (JSON.parse(raw) as VaultSnapshot[]) : []
   } catch {
     return []
@@ -48,7 +55,7 @@ export default function VaultPage() {
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
-    localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(snapshots))
+    localStorage.setItem(getVaultStorageKey(), JSON.stringify(snapshots))
   }, [snapshots])
 
   const handleSaveSnapshot = async () => {
@@ -113,7 +120,7 @@ export default function VaultPage() {
 
   const handleClearAll = () => {
     setSnapshots([])
-    localStorage.removeItem(VAULT_STORAGE_KEY)
+    localStorage.removeItem(getVaultStorageKey())
     setNotice('All Vault snapshots cleared.')
   }
 

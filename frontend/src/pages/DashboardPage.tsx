@@ -225,12 +225,16 @@ export default function DashboardPage() {
       let nextOffset = offsetRef.current + 2
 
       if (replaySource === 'custom' && customFlows.length > 0) {
-        const start = offsetRef.current % customFlows.length
-        const batch = [
-          customFlows[start],
-          customFlows[(start + 1) % customFlows.length],
-        ]
-        nextOffset = (start + 2) % customFlows.length
+        const start = offsetRef.current
+        if (start >= customFlows.length) {
+          offsetRef.current = 0
+          setReplayOffset(0)
+          setReplayState('stopped')
+          setSoarNotice(`Completed replay of all ${customFlows.length} rows.`)
+          return
+        }
+        const batch = customFlows.slice(start, start + 2)
+        nextOffset = start + batch.length
         events = await Promise.all(
           batch.map(async (row) => {
             const pred = await apiFetch<{
@@ -330,7 +334,7 @@ export default function DashboardPage() {
       persistedSim.timer = null
     }
     if (replayState !== 'running') return
-    const intervalMs = Math.max(1000, Math.round(4000 / replaySpeed))
+    const intervalMs = Math.max(500, Math.round(4000 / replaySpeed))
     persistedSim.timer = setInterval(() => {
       triggerReplayTick()
     }, intervalMs)
@@ -582,7 +586,7 @@ export default function DashboardPage() {
                     setReplayOffset(0)
                     setSoarNotice(`Loaded ${parsed.length} rows from ${file.name} for live replay.`)
                   }
-                  reader.readAsText(file)
+                  reader.readAsText(file.slice(0, 512 * 1024))
                 }}
               />
               <button
@@ -670,6 +674,7 @@ export default function DashboardPage() {
               <option value={2}>2x (2s)</option>
               <option value={3}>3x (1.3s)</option>
               <option value={4}>4x (1.0s)</option>
+              <option value={8}>8x (0.5s)</option>
             </select>
 
             <button
@@ -1238,7 +1243,9 @@ export default function DashboardPage() {
 
           const formatRelTime = (iso?: string, idx?: number) => {
             if (!iso) return `${(idx ?? 0) * 3 + 2}m ago`
-            const diffMin = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 60000))
+            const normalized = iso.endsWith('Z') || iso.includes('+') ? iso : `${iso}Z`
+            const diffMin = Math.max(0, Math.floor((Date.now() - new Date(normalized).getTime()) / 60000))
+            if (diffMin < 1) return 'just now'
             if (diffMin < 60) return `${diffMin}m ago`
             const diffHr = Math.floor(diffMin / 60)
             return diffHr < 24 ? `${diffHr}h ago` : `${Math.floor(diffHr / 24)}d ago`

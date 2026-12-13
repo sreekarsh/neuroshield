@@ -114,21 +114,29 @@ export default function App() {
     agentsActive: 7,
   })
   const [alerts, setAlerts] = useState<AlertSummary[]>([])
+  const [threatCount, setThreatCount] = useState(0)
+  useEffect(() => {
+    const onCleared = () => setThreatCount(0)
+    window.addEventListener('neuroshield-threats-cleared', onCleared)
+    return () => window.removeEventListener('neuroshield-threats-cleared', onCleared)
+  }, [])
   const [pendingCount, setPendingCount] = useState<number>(0)
   const [healthOpen, setHealthOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifRead, setNotifRead] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem('neuroshield_avatar'))
+  const avatarKey = `neuroshield_avatar:${(user?.email || 'default').toLowerCase()}`
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem(avatarKey))
   useEffect(() => {
-    const syncAvatar = () => setAvatarUrl(localStorage.getItem('neuroshield_avatar'))
+    const syncAvatar = () => setAvatarUrl(localStorage.getItem(avatarKey))
+    syncAvatar()
     window.addEventListener('neuroshield-profile-updated', syncAvatar)
     window.addEventListener('storage', syncAvatar)
     return () => {
       window.removeEventListener('neuroshield-profile-updated', syncAvatar)
       window.removeEventListener('storage', syncAvatar)
     }
-  }, [])
+  }, [avatarKey])
   const [themeMode, setThemeMode] = useState<'slate' | 'midnight' | 'emerald'>(() => {
     const saved = localStorage.getItem('neuroshield_theme')
     return saved === 'midnight' || saved === 'emerald' ? saved : 'slate'
@@ -231,6 +239,7 @@ export default function App() {
           apiFetch<{ agents?: Array<{ status: string }> }>('/api/agents/status').catch(() => null),
         ])
         if (dash?.recent_threats) setAlerts(dash.recent_threats.slice(0, 5))
+        setThreatCount((dash as { active_incidents?: number; recent_threats?: AlertSummary[] })?.active_incidents ?? dash?.recent_threats?.length ?? 0)
         if (Array.isArray(responses)) setPendingCount(responses.length)
         if (metrics) {
           modelName = metrics.model_name || modelName
@@ -290,7 +299,7 @@ export default function App() {
       label: 'Threats',
       href: '/threats',
       icon: <ShieldAlert className="h-[18px] w-[18px]" strokeWidth={1.85} />,
-      badge: alerts.length > 0 ? String(alerts.length) : undefined,
+      badge: threatCount > 0 ? String(threatCount) : undefined,
       tone: 'danger',
     },
     { label: 'Investigation', href: '/investigation', icon: <Search className="h-[18px] w-[18px]" strokeWidth={1.85} /> },
@@ -692,7 +701,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('/reports')}
-              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-amber-400 transition-colors hover:border-amber-500/40 hover:bg-zinc-900 hover:text-amber-300"
               aria-label="Reports & Documentation"
               title="Reports & Documentation"
             >
@@ -708,7 +717,7 @@ export default function App() {
                   setNotifOpen(false)
                   setProfileOpen(false)
                 }}
-                className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+                className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-amber-400 transition-colors hover:border-amber-500/40 hover:bg-zinc-900 hover:text-amber-300"
                 aria-label="Switch theme"
                 title="Switch SOC Theme"
               >
@@ -762,7 +771,7 @@ export default function App() {
                 className="group relative grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
                 aria-label="Notifications"
               >
-                <Bell className="h-[18px] w-[18px] transition-colors group-hover:text-white" strokeWidth={1.75} />
+                <Bell className="h-[18px] w-[18px] text-amber-400 transition-colors group-hover:text-amber-300" strokeWidth={1.75} />
                 {alerts.length > 0 && !notifRead && (
                   <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-[#050505]">
                     {alerts.length}
@@ -868,7 +877,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('/explainable')}
-              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-amber-400 transition-colors hover:border-amber-500/40 hover:bg-zinc-900 hover:text-amber-300"
               aria-label="Explainable AI Help"
               title="Explainable AI & Help"
             >
@@ -879,7 +888,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('/settings')}
-              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-900 hover:text-white"
+              className="group grid h-10 w-10 place-items-center rounded-xl border border-zinc-800/80 bg-[#0d0d10] text-amber-400 transition-colors hover:border-amber-500/40 hover:bg-zinc-900 hover:text-amber-300"
               aria-label="Settings"
               title="System Settings"
             >
@@ -937,6 +946,19 @@ export default function App() {
                       <UserIcon className="h-4 w-4 text-slate-400" />
                       <span>My Profile</span>
                     </button>
+                    {(user.role || '').toLowerCase() === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate('/users')
+                          setProfileOpen(false)
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-violet-300 transition-colors hover:bg-violet-500/10"
+                      >
+                        <Shield className="h-4 w-4 text-violet-400" />
+                        <span>Admin Panel</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

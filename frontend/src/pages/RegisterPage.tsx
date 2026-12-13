@@ -29,6 +29,15 @@ export default function RegisterPage() {
     confirmPassword: '',
   })
   const [showPassword, setShowPassword] = useState(false)
+  const [showSuggestPopover, setShowSuggestPopover] = useState(false)
+  const [suggestDismissed, setSuggestDismissed] = useState(false)
+  const [suggestedPwd, setSuggestedPwd] = useState('')
+  const generateStrongPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*'
+    const arr = new Uint32Array(14)
+    crypto.getRandomValues(arr)
+    return Array.from(arr, (n) => chars[n % chars.length]).join('')
+  }
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
@@ -197,13 +206,69 @@ export default function RegisterPage() {
                 <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Password
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*'
+                      const arr = new Uint32Array(14)
+                      crypto.getRandomValues(arr)
+                      const pwd = Array.from(arr, (n) => chars[n % chars.length]).join('')
+                      setForm((prev) => ({ ...prev, password: pwd, confirmPassword: pwd }))
+                      setShowPassword(true)
+                    }}
+                    className="text-xs font-medium text-violet-400 hover:text-violet-300 hover:underline"
+                  >
+                    Suggest Strong
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                {showSuggestPopover && (
+                  <div className="mt-2 rounded-xl border border-violet-500/30 bg-[#111116] p-3 shadow-2xl">
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span>Suggested Strong Password</span>
+                      <button
+                        type="button"
+                        onClick={() => setSuggestedPwd(generateStrongPassword())}
+                        className="text-sky-400 hover:underline"
+                      >
+                        Regenerate
+                      </button>
+                    </div>
+                    <div className="mt-1.5 rounded-lg border border-white/[0.08] bg-[#08080C] px-2.5 py-1.5 font-mono text-xs text-white">
+                      {suggestedPwd}
+                    </div>
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm((prev) => ({ ...prev, password: suggestedPwd, confirmPassword: suggestedPwd }))
+                          setShowPassword(true)
+                          setShowSuggestPopover(false)
+                        }}
+                        className="flex-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500"
+                      >
+                        Use
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSuggestDismissed(true)
+                          setShowSuggestPopover(false)
+                        }}
+                        className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -212,7 +277,16 @@ export default function RegisterPage() {
                   id="password"
                   name="password"
                   value={form.password}
-                  onChange={handleChange}
+                  onFocus={() => {
+                    if (!form.password && !suggestDismissed) {
+                      setSuggestedPwd(generateStrongPassword())
+                      setShowSuggestPopover(true)
+                    }
+                  }}
+                  onChange={(e) => {
+                    setShowSuggestPopover(false)
+                    handleChange(e)
+                  }}
                   required
                   minLength={8}
                   autoComplete="new-password"

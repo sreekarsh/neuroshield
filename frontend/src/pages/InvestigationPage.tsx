@@ -461,7 +461,7 @@ export default function InvestigationPage() {
                     >
                       <div className="min-w-0">
                         <div className="font-semibold text-foreground">
-                          {t.attack_category} · <span className="font-mono text-muted-foreground">{t.source_ip}</span>
+                          {(t as { attack_category?: string; threat_category?: string }).attack_category || (t as { threat_category?: string }).threat_category} · <span className="font-mono text-muted-foreground">{t.source_ip}</span>
                         </div>
                         <div className="mt-0.5 font-mono text-[10px] text-slate-500">
                           ID: {t.id.slice(0, 8)} · Severity: {t.severity}

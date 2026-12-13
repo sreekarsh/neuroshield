@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -85,9 +85,23 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [demoLoading, setDemoLoading] = useState(false)
   const [error, setError] = useState('')
+  const [failedAttempts, setFailedAttempts] = useState<number>(0)
+  const [lockoutSeconds, setLockoutSeconds] = useState<number>(0)
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return
+    const t = setInterval(() => {
+      setLockoutSeconds((s) => (s <= 1 ? 0 : s - 1))
+    }, 1000)
+    return () => clearInterval(t)
+  }, [lockoutSeconds])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (lockoutSeconds > 0) {
+      setError(`Too many failed attempts. Please wait ${lockoutSeconds}s before trying again.`)
+      return
+    }
     setError('')
     setIsLoading(true)
 
@@ -101,9 +115,18 @@ export default function LoginPage() {
       const data = await response.json()
 
       if (response.ok && data.access_token) {
+        setFailedAttempts(0)
         await completeLoginSession(data.access_token, form.email.trim())
       } else {
-        setError(data.detail || 'Invalid email or password')
+        const nextAttempts = failedAttempts + 1
+        if (nextAttempts >= 3) {
+          setFailedAttempts(0)
+          setLockoutSeconds(30)
+          setError('3 failed login attempts. Account sign-in locked for 30 seconds.')
+        } else {
+          setFailedAttempts(nextAttempts)
+          setError(`${data.detail || 'Invalid email or password'} (${3 - nextAttempts} attempt(s) remaining)`)
+        }
       }
     } catch {
       setError('Cannot reach the NeuroShield API. Ensure the backend server is running.')
@@ -117,18 +140,29 @@ export default function LoginPage() {
     setGoogleLoading(true)
 
     try {
-      const googleApi = (window as unknown as { google?: { accounts?: { id?: any } } }).google
+      const googleApi = (window as unknown as { google?: { accounts?: { oauth2?: any; id?: any } } }).google
       const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
-      if (googleApi?.accounts?.id && clientId) {
-        googleApi.accounts.id.initialize({
+      if (clientId) {
+        if (!googleApi?.accounts?.oauth2) {
+          setError('Google Sign-In SDK is still loading. Please refresh and try again.')
+          setGoogleLoading(false)
+          return
+        }
+        const tokenClient = googleApi.accounts.oauth2.initTokenClient({
           client_id: clientId,
-          callback: async (response: { credential?: string }) => {
+          scope: 'openid email profile',
+          callback: async (tokenResponse: { access_token?: string; error?: string }) => {
+            if (!tokenResponse?.access_token) {
+              setError(tokenResponse?.error || 'Google sign-in was cancelled.')
+              setGoogleLoading(false)
+              return
+            }
             try {
               const res = await fetch(`${API_BASE}/api/auth/google/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ idToken: response.credential }),
+                body: JSON.stringify({ accessToken: tokenResponse.access_token }),
               })
               const data = await res.json()
               if (res.ok && data.access_token) {
@@ -143,7 +177,7 @@ export default function LoginPage() {
             }
           },
         })
-        googleApi.accounts.id.prompt()
+        tokenClient.requestAccessToken({ prompt: 'select_account' })
         return
       }
 
@@ -342,7 +376,7 @@ export default function LoginPage() {
           </div>
 
           <div className="p-7">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
               {error && (
                 <div
                   role="alert"
@@ -367,7 +401,7 @@ export default function LoginPage() {
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     required
-                    autoComplete="email"
+                    autoComplete="off"
                     placeholder="analyst@neuroshield.org"
                     className={cn(
                       'w-full rounded-xl border border-border bg-sidebar py-3 pl-10 pr-4 text-sm text-foreground placeholder:text-slate-500',
@@ -401,7 +435,7 @@ export default function LoginPage() {
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     required
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     placeholder="Enter your password"
                     className={cn(
                       'w-full rounded-xl border border-border bg-sidebar py-3 pl-10 pr-11 text-sm text-foreground placeholder:text-slate-500',

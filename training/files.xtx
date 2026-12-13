@@ -1,0 +1,14 @@
+commands to run
+
+
+
+cd frontend 
+npm run dev 
+
+
+cd backend 
+python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+
+
+python -u training/train_model.py --data-dir "C:\Users\admin\Downloads\MachineLearningCSV\MachineLearningCVE"

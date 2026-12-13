@@ -86,8 +86,11 @@ export default function ThreatsPage() {
       if (search.trim()) params.set('search', search.trim())
 
       const res = await apiFetch<{ total: number; items: ThreatItem[] }>(`/api/threats?${params.toString()}`)
-      setItems(res.items || [])
-      setTotal(res.total || 0)
+      const clearedRaw = localStorage.getItem('neuroshield_cleared_threat_ids')
+      const clearedSet = new Set<string>(clearedRaw ? (JSON.parse(clearedRaw) as string[]) : [])
+      const visible = (res.items || []).filter((t) => !clearedSet.has(t.id))
+      setItems(visible)
+      setTotal(visible.length > 0 ? (res.total || visible.length) : 0)
     } catch {
       setItems([])
     } finally {
@@ -196,6 +199,24 @@ export default function ThreatsPage() {
             <option value="7">Last 7d</option>
             <option value="30">Last 30d</option>
           </select>
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const prevRaw = localStorage.getItem('neuroshield_cleared_threat_ids')
+                const prev = prevRaw ? (JSON.parse(prevRaw) as string[]) : []
+                const merged = Array.from(new Set([...prev, ...items.map((t) => t.id)]))
+                localStorage.setItem('neuroshield_cleared_threat_ids', JSON.stringify(merged))
+                setItems([])
+                setTotal(0)
+                setSelectedIds(new Set())
+                window.dispatchEvent(new Event('neuroshield-threats-cleared'))
+              }}
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-400 transition-colors hover:bg-rose-500/20"
+            >
+              Clear All
+            </button>
+          )}
           {selectedIds.size > 0 && (
             <button
               type="button"

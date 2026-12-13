@@ -69,9 +69,13 @@ export default function SettingsPage() {
       return {}
     }
   })()
+  const userKey = (storedUser.email || 'default').toLowerCase()
+  const profileStorageKey = `neuroshield_settings_profile:${userKey}`
+  const avatarStorageKey = `neuroshield_avatar:${userKey}`
+
   const savedAccount = (() => {
     try {
-      return JSON.parse(localStorage.getItem('neuroshield_settings_profile') || '{}') as Record<string, string>
+      return JSON.parse(localStorage.getItem(profileStorageKey) || '{}') as Record<string, string>
     } catch {
       return {}
     }
@@ -87,7 +91,7 @@ export default function SettingsPage() {
   const [linkedinUrl, setLinkedinUrl] = useState(savedAccount.linkedinUrl ?? '')
   const [twitterUrl, setTwitterUrl] = useState(savedAccount.twitterUrl ?? '')
   const [websiteUrl, setWebsiteUrl] = useState(savedAccount.websiteUrl ?? '')
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem('neuroshield_avatar'))
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => localStorage.getItem(avatarStorageKey))
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Security
@@ -181,7 +185,7 @@ export default function SettingsPage() {
                 twitterUrl,
                 websiteUrl,
               }
-              localStorage.setItem('neuroshield_settings_profile', JSON.stringify(profileData))
+              localStorage.setItem(profileStorageKey, JSON.stringify(profileData))
               try {
                 const u = JSON.parse(localStorage.getItem('user') || '{}')
                 localStorage.setItem('user', JSON.stringify({ ...u, name: fullName }))
@@ -324,12 +328,12 @@ export default function SettingsPage() {
           </form>
 
           <div className="space-y-6 lg:col-span-4">
-            <div className="rounded-xl border border-white/[0.08] bg-[#111114] p-6 text-center">
+            <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#111114] p-6 text-center shadow-[0_8px_30px_rgb(0,0,0,0.45)] before:pointer-events-none before:absolute before:inset-x-8 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/40 before:to-transparent">
               <div className="text-left">
                 <h3 className="text-base font-semibold text-white">Profile Photo</h3>
-                <p className="text-xs text-zinc-400">Upload your photo</p>
+                <p className="text-xs text-zinc-400">Synced across your SOC workspace</p>
               </div>
-              <div className="mx-auto my-5 grid h-24 w-24 place-items-center overflow-hidden rounded-full border border-violet-500/30 bg-violet-500/10 text-2xl font-bold text-violet-300">
+              <div className="mx-auto my-5 grid h-24 w-24 place-items-center overflow-hidden rounded-full border border-violet-500/40 bg-gradient-to-br from-violet-500/20 to-indigo-500/10 text-2xl font-bold text-violet-200 ring-4 ring-violet-500/10 shadow-[0_0_24px_rgba(139,92,246,0.22)]">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
                 ) : (
@@ -349,7 +353,7 @@ export default function SettingsPage() {
                     const result = typeof reader.result === 'string' ? reader.result : null
                     if (result) {
                       setAvatarUrl(result)
-                      localStorage.setItem('neuroshield_avatar', result)
+                      localStorage.setItem(avatarStorageKey, result)
                       window.dispatchEvent(new Event('neuroshield-profile-updated'))
                       setNotice('Profile photo updated.')
                     }

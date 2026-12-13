@@ -18,6 +18,7 @@ class UserLogin(BaseModel):
 
 class GoogleLoginRequest(BaseModel):
     idToken: Optional[str] = Field(default=None, max_length=4096)
+    accessToken: Optional[str] = Field(default=None, max_length=4096)
     demo_mode: bool = False
 
 

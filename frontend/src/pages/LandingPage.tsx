@@ -153,6 +153,16 @@ export default function LandingPage() {
   const [supportSent, setSupportSent] = useState(false)
 
   const scenario = SCENARIOS.find((s) => s.id === activeScenarioId) || SCENARIOS[0]
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveScenarioId((prev) => {
+        const idx = SCENARIOS.findIndex((s) => s.id === prev)
+        return SCENARIOS[(idx + 1) % SCENARIOS.length].id
+      })
+    }, 3500)
+    return () => clearInterval(timer)
+  }, [])
   const isContained = Boolean(containedMap[scenario.id])
 
   // Sequential highlight across 7 agents when scenario changes
@@ -185,7 +195,7 @@ export default function LandingPage() {
               SYSTEM OPERATIONAL
             </span>
             <span className="hidden text-zinc-700 sm:inline">|</span>
-            <span>XGBOOST F1: 99.9%</span>
+            <span>XGBOOST F1: 99.63%</span>
             <span className="hidden text-zinc-700 md:inline">|</span>
             <span className="hidden md:inline">7 LANGGRAPH AGENTS ACTIVE</span>
           </div>
@@ -329,7 +339,7 @@ export default function LandingPage() {
           {/* 4-Column Metric Cards */}
           <div className="mt-14 grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { val: '99.9%', title: 'XGBoost F1-Score', sub: 'Held-out CIC-IDS2017' },
+              { val: '99.63%', title: 'XGBoost F1-Score', sub: 'Held-out CIC-IDS2017' },
               { val: '1.59 ms', title: 'Inference Latency', sub: 'Real-time classification' },
               { val: '7 Agents', title: 'LangGraph Pipeline', sub: 'Autonomous SOC triage' },
               { val: 'SHAP XAI', title: 'Feature Attribution', sub: 'Local & global drivers' },
@@ -846,7 +856,10 @@ export default function LandingPage() {
               <div>
                 <h3 className="text-base font-semibold text-white">Contact NeuroShield Support</h3>
                 <p className="mt-0.5 text-xs text-zinc-400">
-                  Enterprise SOC onboarding &amp; technical assistance
+                  Enterprise SOC onboarding &amp; support ·{' '}
+                  <a href="mailto:demoouser.987@gmail.com" className="text-sky-400 hover:underline">
+                    demoouser.987@gmail.com
+                  </a>
                 </p>
               </div>
               <button

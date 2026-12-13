@@ -453,6 +453,7 @@ export default function DetectionPage() {
             <thead>
               <tr className="border-b border-border bg-sidebar text-[11px] uppercase text-muted-foreground">
                 <th className="px-4 py-3">Flow</th>
+                <th className="px-4 py-3">Dest Port</th>
                 <th className="px-4 py-3">Verdict</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Score</th>
@@ -465,7 +466,10 @@ export default function DetectionPage() {
               {history.map((item) => (
                 <tr key={item.prediction_id} className="hover:bg-background/40">
                   <td className="px-4 py-3 font-mono text-foreground">
-                    {item.source_ip} → {item.destination_ip}:{item.destination_port ?? 443}
+                    {item.source_ip} → {item.destination_ip}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-sky-400">
+                    {item.destination_port ?? 443}
                   </td>
                   <td className="px-4 py-3">
                     <span

@@ -263,6 +263,25 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
             raise
         except Exception:
             raise HTTPException(status_code=401, detail="Invalid Google token")
+    elif payload.accessToken:
+        try:
+            import json as _json
+            import urllib.request as _urllib_req
+
+            req = _urllib_req.Request(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {payload.accessToken}"},
+            )
+            with _urllib_req.urlopen(req, timeout=10) as resp:
+                userinfo = _json.loads(resp.read().decode("utf-8"))
+            email = str(userinfo.get("email", "")).strip().lower()
+            if not email or not userinfo.get("email_verified", False):
+                raise HTTPException(status_code=401, detail="Google account email is not verified")
+            name = str(userinfo.get("name") or email.split("@")[0])[:120]
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(status_code=401, detail="Invalid Google token")
     elif payload.demo_mode and settings.DEMO_MODE:
         email = "demo@neuroshield.test"
         name = "SOC Analyst Demo"

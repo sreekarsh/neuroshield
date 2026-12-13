@@ -165,7 +165,14 @@ export default function ProfilePage() {
           role: me.role,
         }),
       )
+      const avatarKey = `neuroshield_avatar:${me.email.toLowerCase()}`
+      if (me.avatar_url) {
+        localStorage.setItem(avatarKey, me.avatar_url)
+      } else {
+        localStorage.removeItem(avatarKey)
+      }
       window.dispatchEvent(new Event('neuroshield:user-updated'))
+      window.dispatchEvent(new Event('neuroshield-profile-updated'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load profile from database')
     } finally {
@@ -198,7 +205,14 @@ export default function ProfilePage() {
           role: updated.role,
         }),
       )
+      const avatarKey = `neuroshield_avatar:${updated.email.toLowerCase()}`
+      if (updated.avatar_url) {
+        localStorage.setItem(avatarKey, updated.avatar_url)
+      } else {
+        localStorage.removeItem(avatarKey)
+      }
       window.dispatchEvent(new Event('neuroshield:user-updated'))
+      window.dispatchEvent(new Event('neuroshield-profile-updated'))
       setNotice('Profile photo & details saved to database.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update profile')
