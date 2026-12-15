@@ -68,6 +68,7 @@ export default function ResponsePage() {
       })
       setNotice(`Approved '${ACTION_LABELS[row.action_type] || row.action_type}' for ${row.source_ip}`)
       fetchResponses()
+      window.dispatchEvent(new Event('neuroshield-responses-updated'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed')
     }
@@ -83,6 +84,7 @@ export default function ResponsePage() {
       })
       setNotice(res.result)
       fetchResponses()
+      window.dispatchEvent(new Event('neuroshield-responses-updated'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Simulation failed')
     }
@@ -100,7 +102,9 @@ export default function ResponsePage() {
       })
       setRejectTarget(null)
       setRejectReason('')
+      window.dispatchEvent(new Event('neuroshield-responses-updated'))
       fetchResponses()
+      window.dispatchEvent(new Event('neuroshield-responses-updated'))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Rejection failed')
     }

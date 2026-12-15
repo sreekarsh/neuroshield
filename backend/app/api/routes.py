@@ -1404,3 +1404,24 @@ def download_report(
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{report.report_name}"'},
     )
+
+
+@router.post("/dashboard/clear")
+def clear_dashboard_telemetry(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Clear persisted simulation/telemetry records while preserving users and model metrics."""
+    for model in (
+        AgentResult,
+        ResponseAction,
+        Investigation,
+        ShapExplanation,
+        Incident,
+        Threat,
+        Prediction,
+        NetworkFlow,
+    ):
+        db.query(model).delete()
+    db.commit()
+    return {"status": "cleared"}

@@ -117,8 +117,17 @@ export default function App() {
   const [threatCount, setThreatCount] = useState(0)
   useEffect(() => {
     const onCleared = () => setThreatCount(0)
+    const onRespUpdated = () => {
+      apiFetch<Array<{ status: string }>>('/api/responses?status=pending')
+        .then((r) => setPendingCount(r.length))
+        .catch(() => {})
+    }
     window.addEventListener('neuroshield-threats-cleared', onCleared)
-    return () => window.removeEventListener('neuroshield-threats-cleared', onCleared)
+    window.addEventListener('neuroshield-responses-updated', onRespUpdated)
+    return () => {
+      window.removeEventListener('neuroshield-threats-cleared', onCleared)
+      window.removeEventListener('neuroshield-responses-updated', onRespUpdated)
+    }
   }, [])
   const [pendingCount, setPendingCount] = useState<number>(0)
   const [healthOpen, setHealthOpen] = useState(false)

@@ -330,14 +330,26 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (persistedSim.timer) {
-      clearInterval(persistedSim.timer)
+      clearTimeout(persistedSim.timer)
       persistedSim.timer = null
     }
     if (replayState !== 'running') return
-    const intervalMs = Math.max(500, Math.round(4000 / replaySpeed))
-    persistedSim.timer = setInterval(() => {
-      triggerReplayTick()
-    }, intervalMs)
+    let cancelled = false
+    const intervalMs = Math.max(250, Math.round(4000 / replaySpeed))
+    const step = async () => {
+      await triggerReplayTick()
+      if (!cancelled && persistedSim.replayState === 'running') {
+        persistedSim.timer = setTimeout(step, intervalMs)
+      }
+    }
+    persistedSim.timer = setTimeout(step, intervalMs)
+    return () => {
+      cancelled = true
+      if (persistedSim.timer) {
+        clearTimeout(persistedSim.timer)
+        persistedSim.timer = null
+      }
+    }
   }, [replayState, replaySpeed, triggerReplayTick])
 
   const handleContainThreat = (
@@ -395,17 +407,37 @@ export default function DashboardPage() {
     })
   }, [data, threatSearch, sevFilter, statusFilter])
 
-  const hasActiveIncidents = (data?.active_incidents ?? 0) > 0
+  const kpiBaseline = (() => {
+    try {
+      const raw = localStorage.getItem('neuroshield_clear_baseline')
+      const parsed = raw ? (JSON.parse(raw) as Record<string, number>) : {}
+      if ((data?.total_events ?? 0) < (parsed.total_events ?? 0)) {
+        localStorage.removeItem('neuroshield_clear_baseline')
+        return {}
+      }
+      return parsed
+    } catch {
+      return {}
+    }
+  })()
+
+  const dispTotal = Math.max(0, (data?.total_events ?? 0) - (kpiBaseline.total_events ?? 0))
+  const dispNormal = Math.max(0, (data?.normal_events ?? 0) - (kpiBaseline.normal_events ?? 0))
+  const dispMalicious = Math.max(0, (data?.malicious_events ?? 0) - (kpiBaseline.malicious_events ?? 0))
+  const dispActive = Math.max(0, (data?.active_incidents ?? 0) - (kpiBaseline.active_incidents ?? 0))
+  const dispResolved = Math.max(0, (data?.resolved_incidents ?? 0) - (kpiBaseline.resolved_incidents ?? 0))
+
+  const hasActiveIncidents = dispActive > 0
 
   const kpis = [
     {
       label: 'Total Flows Analyzed',
-      value: data?.total_events ?? 0,
+      value: dispTotal,
       sub: (
         <>
-          <span className="font-medium text-emerald-400">{data?.normal_events ?? 0} normal</span>
+          <span className="font-medium text-emerald-400">{dispNormal} normal</span>
           {' · '}
-          <span className="font-medium text-rose-400">{data?.malicious_events ?? 0} malicious</span>
+          <span className="font-medium text-rose-400">{dispMalicious} malicious</span>
         </>
       ),
       icon: Activity,
@@ -414,7 +446,7 @@ export default function DashboardPage() {
     },
     {
       label: 'Active Incidents',
-      value: data?.active_incidents ?? 0,
+      value: dispActive,
       sub: `${data?.critical_threats ?? 0} critical severity`,
       icon: ShieldAlert,
       tone: 'text-critical bg-critical/10 border-critical/25',
@@ -422,7 +454,7 @@ export default function DashboardPage() {
     },
     {
       label: 'Resolved / Contained',
-      value: data?.resolved_incidents ?? 0,
+      value: dispResolved,
       sub: 'Human-verified workflow',
       icon: CheckCircle2,
       tone: 'text-success bg-success/10 border-success/25',
@@ -579,6 +611,11 @@ export default function DashboardPage() {
                         active_time: numVal('active_time', numVal('Active Mean', 0) / 1_000_000),
                       }
                     })
+                    if (persistedSim.timer) {
+                      clearTimeout(persistedSim.timer)
+                      persistedSim.timer = null
+                    }
+                    setReplayState('stopped')
                     setCustomFlows(parsed)
                     setCustomFileName(file.name)
                     setReplaySource('custom')
@@ -675,6 +712,7 @@ export default function DashboardPage() {
               <option value={3}>3x (1.3s)</option>
               <option value={4}>4x (1.0s)</option>
               <option value={8}>8x (0.5s)</option>
+              <option value={16}>16x (0.25s)</option>
             </select>
 
             <button
@@ -690,7 +728,12 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => {
+                if (persistedSim.timer) {
+                  clearInterval(persistedSim.timer)
+                  persistedSim.timer = null
+                }
                 localStorage.setItem('neuroshield_dashboard_cleared', '1')
+                apiFetch('/api/dashboard/clear', { method: 'POST' }).catch(() => {})
                 localStorage.setItem(
                   'neuroshield_clear_baseline',
                   JSON.stringify({
@@ -773,7 +816,12 @@ export default function DashboardPage() {
           const baseline = (() => {
             try {
               const raw = localStorage.getItem('neuroshield_clear_baseline')
-              return raw ? (JSON.parse(raw) as Record<string, number>) : {}
+              const parsed = raw ? (JSON.parse(raw) as Record<string, number>) : {}
+              if ((data?.total_events ?? 0) < (parsed.total_events ?? 0)) {
+                localStorage.removeItem('neuroshield_clear_baseline')
+                return {}
+              }
+              return parsed
             } catch {
               return {}
             }
@@ -872,6 +920,7 @@ export default function DashboardPage() {
                     <Area
                       type="monotone"
                       dataKey="normal"
+                      isAnimationActive={false}
                       name="Normal Traffic"
                       stroke="#10B981"
                       strokeWidth={2}
@@ -883,6 +932,7 @@ export default function DashboardPage() {
                     <Area
                       type="monotone"
                       dataKey="malicious"
+                      isAnimationActive={false}
                       name="Malicious Traffic"
                       stroke="#F43F5E"
                       strokeWidth={2}

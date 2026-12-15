@@ -121,7 +121,26 @@ export default function ThreatsPage() {
       <PageHeader
         title="Threat Center"
         subtitle="Searchable threat inventory with severity, category, date, and investigation filters"
-      />
+      >
+        {items.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const prevRaw = localStorage.getItem('neuroshield_cleared_threat_ids')
+              const prev = prevRaw ? (JSON.parse(prevRaw) as string[]) : []
+              const merged = Array.from(new Set([...prev, ...items.map((t) => t.id)]))
+              localStorage.setItem('neuroshield_cleared_threat_ids', JSON.stringify(merged))
+              setItems([])
+              setTotal(0)
+              setSelectedIds(new Set())
+              window.dispatchEvent(new Event('neuroshield-threats-cleared'))
+            }}
+            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-400 transition-colors hover:bg-rose-500/20"
+          >
+            Clear All
+          </button>
+        )}
+      </PageHeader>
 
       {/* Filter Bar */}
       <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -199,24 +218,6 @@ export default function ThreatsPage() {
             <option value="7">Last 7d</option>
             <option value="30">Last 30d</option>
           </select>
-          {items.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                const prevRaw = localStorage.getItem('neuroshield_cleared_threat_ids')
-                const prev = prevRaw ? (JSON.parse(prevRaw) as string[]) : []
-                const merged = Array.from(new Set([...prev, ...items.map((t) => t.id)]))
-                localStorage.setItem('neuroshield_cleared_threat_ids', JSON.stringify(merged))
-                setItems([])
-                setTotal(0)
-                setSelectedIds(new Set())
-                window.dispatchEvent(new Event('neuroshield-threats-cleared'))
-              }}
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-400 transition-colors hover:bg-rose-500/20"
-            >
-              Clear All
-            </button>
-          )}
           {selectedIds.size > 0 && (
             <button
               type="button"
