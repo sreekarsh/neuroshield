@@ -153,6 +153,7 @@ export default function LandingPage() {
   const [supportSent, setSupportSent] = useState(false)
 
   const scenario = SCENARIOS.find((s) => s.id === activeScenarioId) || SCENARIOS[0]
+  const [flippedMetric, setFlippedMetric] = useState<string | null>(null)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -209,13 +210,20 @@ export default function LandingPage() {
       </div>
 
       {/* Centered Clean Navbar */}
-      <header className="sticky top-0 z-50 h-16 w-full border-b border-white/[0.06] bg-[#050507]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-50 h-16 w-full overflow-hidden border-b border-white/[0.06] bg-[#050507]/85 backdrop-blur-md">
+        <motion.span
+          aria-hidden="true"
+          initial={{ x: '-30%' }}
+          animate={{ x: '230%' }}
+          transition={{ duration: 4.5, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+          className="pointer-events-none absolute bottom-0 left-0 h-px w-1/3 bg-gradient-to-r from-transparent via-violet-400/90 to-transparent shadow-[0_0_12px_rgba(139,92,246,0.8)]"
+        />
         <div className="flex h-full w-full items-center justify-between px-6 lg:px-10">
           <Link to="/" className="flex items-center gap-2.5">
             <NeuroShieldLogo size="md" showWordmark subtitle="Explainable SOC AI" />
           </Link>
 
-          <nav className="hidden items-center gap-8 text-[15px] font-medium text-zinc-400 md:flex">
+          <nav className="hidden items-center gap-8 text-[15px] font-medium text-white/90 drop-shadow-[0_0_8px_rgba(255,255,255,0.22)] md:flex">
             {[
               { label: 'Capabilities', href: '#capabilities' },
               { label: 'Live Console', href: '#sandbox' },
@@ -244,7 +252,7 @@ export default function LandingPage() {
                 setSupportSent(false)
                 setSupportOpen(true)
               }}
-              className="px-3 py-2 text-sm font-medium text-zinc-400 transition-colors hover:text-white"
+              className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-sm font-medium text-sky-300 transition-colors hover:bg-sky-500/20 hover:text-sky-200"
             >
               Contact Support
             </button>
@@ -336,28 +344,87 @@ export default function LandingPage() {
             </div>
           </motion.div>
 
-          {/* 4-Column Metric Cards */}
-          <div className="mt-14 grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+          {/* Ambient Hero Spotlight */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 h-[380px] w-[740px] -translate-x-1/2 rounded-full bg-gradient-to-r from-violet-600/20 via-sky-500/15 to-emerald-500/10 blur-[110px]"
+          />
+
+          {/* 4-Column Interactive Flip Metric Cards */}
+          <div className="relative mt-14 grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { val: '99.63%', title: 'XGBoost F1-Score', sub: 'Held-out CIC-IDS2017' },
-              { val: '1.59 ms', title: 'Inference Latency', sub: 'Real-time classification' },
-              { val: '7 Agents', title: 'LangGraph Pipeline', sub: 'Autonomous SOC triage' },
-              { val: 'SHAP XAI', title: 'Feature Attribution', sub: 'Local & global drivers' },
-            ].map((m) => (
-              <div
-                key={m.title}
-                className="rounded-xl border border-white/[0.08] bg-[#0D0D12] p-5 transition-colors hover:border-violet-500/30"
-              >
-                <div className="font-mono text-2xl font-bold tracking-tight text-white">{m.val}</div>
-                <div className="mt-1 text-xs font-medium text-zinc-300">{m.title}</div>
-                <div className="mt-2 font-mono text-[11px] text-emerald-400">{m.sub}</div>
-              </div>
-            ))}
+              {
+                val: '99.63%',
+                title: 'XGBoost F1-Score',
+                sub: 'Held-out CIC-IDS2017',
+                detail: 'Trained & evaluated on 454,910 held-out CIC-IDS2017 flows across 7 intrusion classes (0.11% FPR).',
+              },
+              {
+                val: '1.59 ms',
+                title: 'Inference Latency',
+                sub: 'Real-time classification',
+                detail: 'Compact local XGBoost model runs sub-2ms inference on CPU with zero external API blocking.',
+              },
+              {
+                val: '7 Agents',
+                title: 'LangGraph Pipeline',
+                sub: 'Autonomous SOC triage',
+                detail: 'Detection, SHAP, Investigation, Risk, MITRE ATT&CK, Response, and Supervisor agents.',
+              },
+              {
+                val: 'SHAP XAI',
+                title: 'Feature Attribution',
+                sub: 'Local & global drivers',
+                detail: 'TreeExplainer computes exact positive/negative feature deltas for every flagged network flow.',
+              },
+            ].map((m) => {
+              const isFlipped = flippedMetric === m.title
+              return (
+                <button
+                  key={m.title}
+                  type="button"
+                  onClick={() => setFlippedMetric(isFlipped ? null : m.title)}
+                  className="group relative h-32 w-full text-left [perspective:1000px]"
+                >
+                  <div
+                    className={`relative h-full w-full transition-transform duration-500 [transform-style:preserve-3d] ${
+                      isFlipped ? '[transform:rotateY(180deg)]' : ''
+                    }`}
+                  >
+                    {/* Front */}
+                    <div className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-xl border border-white/[0.08] bg-[#0D0D12]/90 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.45)] backdrop-blur-md [backface-visibility:hidden] before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-violet-400/40 before:to-transparent group-hover:border-violet-500/35">
+                      <div>
+                        <div className="font-mono text-2xl font-bold tracking-tight text-white">{m.val}</div>
+                        <div className="mt-1 text-xs font-medium text-zinc-300">{m.title}</div>
+                      </div>
+                      <div className="flex items-center justify-between font-mono text-[11px] text-emerald-400">
+                        <span>{m.sub}</span>
+                        <span className="text-[10px] text-zinc-500 group-hover:text-violet-300">Flip ↻</span>
+                      </div>
+                    </div>
+
+                    {/* Back */}
+                    <div className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-xl border border-violet-500/40 bg-[#12121A] p-4 shadow-[0_0_24px_rgba(139,92,246,0.18)] [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                      <div className="font-mono text-[11px] font-semibold text-violet-300">{m.title}</div>
+                      <p className="text-[11px] leading-relaxed text-zinc-300">{m.detail}</p>
+                      <span className="font-mono text-[10px] text-sky-400">Click to flip back ↺</span>
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
           </div>
         </section>
 
         {/* Interactive Security Console (macOS Window Frame) */}
-        <section id="sandbox" className="border-t border-white/[0.06] py-16">
+        <section id="sandbox" className="relative overflow-hidden border-t border-white/[0.06] py-16">
+          <motion.span
+            aria-hidden="true"
+            initial={{ x: '230%' }}
+            animate={{ x: '-30%' }}
+            transition={{ duration: 4.5, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+            className="pointer-events-none absolute top-0 left-0 h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-400/90 to-transparent shadow-[0_0_12px_rgba(34,211,238,0.8)]"
+          />
           <div className="mb-10 text-center">
             <h2 className="font-sans text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Interactive{' '}
@@ -889,9 +956,26 @@ export default function LandingPage() {
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault()
-                  setSupportSent(true)
+                  const formEl = e.currentTarget
+                  const emailInput = (formEl.querySelector('input[type="email"]') as HTMLInputElement | null)?.value || ''
+                  const msgInput = (formEl.querySelector('textarea') as HTMLTextAreaElement | null)?.value || ''
+                  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+                  try {
+                    const res = await fetch(`${apiBase}/api/support/contact`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ email: emailInput, message: msgInput }),
+                    })
+                    if (!res.ok) throw new Error('Failed')
+                    setSupportSent(true)
+                  } catch {
+                    window.location.href = `mailto:demoouser.987@gmail.com?subject=NeuroShield%20Support&body=${encodeURIComponent(
+                      `From: ${emailInput}\n\n${msgInput}`,
+                    )}`
+                    setSupportSent(true)
+                  }
                 }}
                 className="mt-5 space-y-3"
               >

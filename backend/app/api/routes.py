@@ -1425,3 +1425,104 @@ def clear_dashboard_telemetry(
         db.query(model).delete()
     db.commit()
     return {"status": "cleared"}
+
+
+@router.post("/support/contact")
+def send_support_email(payload: dict, background_tasks: BackgroundTasks):
+    """Send Contact Support message to admin Gmail via SMTP in the background."""
+    import os
+    import smtplib
+    from email.message import EmailMessage
+
+    sender_email = str(payload.get("email", "")).strip()
+    message_body = str(payload.get("message", "")).strip()
+    if not sender_email or not message_body:
+        raise HTTPException(status_code=400, detail="Email and message are required")
+
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_APP_PASSWORD", "").strip()
+    admin_email = os.getenv("SUPPORT_ADMIN_EMAIL", "demoouser.987@gmail.com").strip()
+
+    if not smtp_user or not smtp_pass:
+        raise HTTPException(
+            status_code=503,
+            detail="SMTP_USER and SMTP_APP_PASSWORD must be configured in .env to send emails.",
+        )
+
+    def _send():
+        msg = EmailMessage()
+        msg["Subject"] = f"[NeuroShield Support] Message from {sender_email}"
+        msg["From"] = smtp_user
+        msg["To"] = admin_email
+        msg["Reply-To"] = sender_email
+        msg.set_content(f"From: {sender_email}\n\nMessage:\n{message_body}")
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+
+    background_tasks.add_task(_send)
+    return {"status": "sent", "to": admin_email}
+
+
+_RESET_CODES: Dict[str, tuple[str, float]] = {}
+
+
+@router.post("/auth/forgot-password")
+def forgot_password(payload: dict, db: Session = Depends(get_db)):
+    """Send a 6-digit password reset code via Gmail SMTP."""
+    import os
+    import random
+    import smtplib
+    import time
+    from email.message import EmailMessage
+
+    email = str(payload.get("email", "")).strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="Email is required")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return {"status": "ok", "message": "If an account exists, a reset code was sent."}
+
+    code = f"{random.randint(100000, 999999)}"
+    _RESET_CODES[email] = (code, time.time() + 600)
+
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_APP_PASSWORD", "").strip()
+    if smtp_user and smtp_pass:
+        msg = EmailMessage()
+        msg["Subject"] = "NeuroShield — Password Reset Code"
+        msg["From"] = smtp_user
+        msg["To"] = email
+        msg.set_content(f"Your NeuroShield password reset code is: {code}\n\nThis code expires in 10 minutes.")
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+
+    return {"status": "ok", "message": "If an account exists, a reset code was sent."}
+
+
+@router.post("/auth/reset-password")
+def reset_password(payload: dict, db: Session = Depends(get_db)):
+    """Verify 6-digit reset code and update password."""
+    import time
+
+    email = str(payload.get("email", "")).strip().lower()
+    code = str(payload.get("code", "")).strip()
+    new_password = str(payload.get("new_password", ""))
+
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+
+    entry = _RESET_CODES.get(email)
+    if not entry or entry[0] != code or time.time() > entry[1]:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    user.hashed_password = hash_password(new_password)
+    db.commit()
+    _RESET_CODES.pop(email, None)
+    return {"status": "reset", "message": "Password updated. You can now sign in."}

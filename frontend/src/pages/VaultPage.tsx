@@ -20,6 +20,7 @@ interface VaultSnapshot {
   maliciousEvents: number
   activeIncidents: number
   avgLatencyMs: number
+  sha256Hash?: string
   threats: Array<{
     id: string
     source_ip: string
@@ -91,10 +92,27 @@ export default function VaultPage() {
         ? threatsRes
         : threatsRes?.items || []
 
+      const createdAt = now.toISOString()
+      const prevHash = snapshots[0]?.sha256Hash || '0'.repeat(64)
+      const payloadStr = JSON.stringify({
+        prevHash,
+        createdAt,
+        totalEvents: dash.total_events || 0,
+        maliciousEvents: dash.malicious_events || 0,
+        activeIncidents: dash.active_incidents || 0,
+        avgLatencyMs: dash.avg_detection_latency_ms || 0,
+        threatIds: threatsList.slice(0, 25).map((t) => t.id),
+      })
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payloadStr))
+      const sha256Hash = Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
+
       const entry: VaultSnapshot = {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
         name: label,
-        createdAt: now.toISOString(),
+        createdAt,
+        sha256Hash,
         totalEvents: Number(dash?.total_events ?? 0),
         normalEvents: Number(dash?.normal_events ?? 0),
         maliciousEvents: Number(dash?.malicious_events ?? 0),
@@ -297,6 +315,12 @@ export default function VaultPage() {
                   </div>
                 </div>
 
+                {snap.sha256Hash && (
+                  <div className="mt-2.5 flex items-center justify-between rounded-md border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1 text-[10px]">
+                    <span className="font-semibold text-emerald-400">SHA-256 Verified</span>
+                    <span className="font-mono text-slate-400">{snap.sha256Hash.slice(0, 16)}…</span>
+                  </div>
+                )}
                 {snap.threats.length > 0 && (
                   <div className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />

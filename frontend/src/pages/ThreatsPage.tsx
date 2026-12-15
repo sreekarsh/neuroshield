@@ -237,6 +237,52 @@ export default function ThreatsPage() {
         </div>
       </div>
 
+      {/* MITRE ATT&CK Coverage Matrix */}
+      <div className="rounded-2xl border border-border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-xs font-semibold text-foreground">MITRE ATT&amp;CK® Coverage Matrix</span>
+          <span className="font-mono text-[10px] text-muted-foreground">Live Threat Mapping</span>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { id: 'T1498', name: 'Network DoS', cat: 'DDoS', tactic: 'Impact' },
+            { id: 'T1499', name: 'Endpoint DoS', cat: 'DoS', tactic: 'Impact' },
+            { id: 'T1046', name: 'Service Discovery', cat: 'PortScan', tactic: 'Discovery' },
+            { id: 'T1110', name: 'Brute Force', cat: 'BruteForce', tactic: 'Credential Access' },
+            { id: 'T1071', name: 'App Layer C2', cat: 'Botnet', tactic: 'C2' },
+            { id: 'T1190', name: 'Exploit Public App', cat: 'WebAttack', tactic: 'Initial Access' },
+          ].map((tech) => {
+            const count = items.filter((t) => t.threat_category === tech.cat).length
+            const active = count > 0
+            return (
+              <div
+                key={tech.id}
+                className={cn(
+                  'rounded-xl border p-3 transition-colors',
+                  active
+                    ? 'border-rose-500/35 bg-rose-500/10'
+                    : 'border-white/[0.06] bg-sidebar/60 opacity-70',
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] font-bold text-sky-400">{tech.id}</span>
+                  <span
+                    className={cn(
+                      'rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                      active ? 'bg-rose-500/20 text-rose-300' : 'bg-white/[0.05] text-slate-400',
+                    )}
+                  >
+                    {count}
+                  </span>
+                </div>
+                <div className="mt-1 truncate text-xs font-medium text-foreground">{tech.name}</div>
+                <div className="mt-0.5 text-[10px] text-muted-foreground">{tech.tactic}</div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
       {/* Threats Table */}
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="overflow-x-auto">

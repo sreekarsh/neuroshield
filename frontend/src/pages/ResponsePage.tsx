@@ -204,6 +204,22 @@ export default function ResponsePage() {
                     {row.approved_by && (
                       <p className="text-[11px] text-muted-foreground">Reviewed by {row.approved_by}</p>
                     )}
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-white/[0.06] bg-[#08080C] px-2.5 py-1.5 font-mono text-[10px] text-slate-300">
+                      <span className="text-sky-400">Playbook:</span>
+                      <span className="truncate">iptables -A INPUT -s {row.source_ip} -j DROP</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            `# Linux iptables\niptables -A INPUT -s ${row.source_ip} -j DROP\n# UFW\nufw deny from ${row.source_ip}\n# Windows netsh\nnetsh advfirewall firewall add rule name="NeuroShield Block ${row.source_ip}" dir=in action=block remoteip=${row.source_ip}`,
+                          )
+                          setNotice(`Copied SOAR firewall playbooks for ${row.source_ip}`)
+                        }}
+                        className="ml-auto rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/[0.08]"
+                      >
+                        Copy Rules
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">

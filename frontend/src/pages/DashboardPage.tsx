@@ -154,6 +154,7 @@ export default function DashboardPage() {
   const customFileRef = useRef<HTMLInputElement | null>(null)
   const [activeAgentIdx, setActiveAgentIdx] = useState<number>(0)
   const [soarNotice, setSoarNotice] = useState<string>('')
+  const [refreshing, setRefreshing] = useState(false)
   const offsetRef = useRef<number>(persistedSim.replayOffset)
 
   useEffect(() => {
@@ -224,16 +225,17 @@ export default function DashboardPage() {
       let events: ReplayEvent[] = []
       let nextOffset = offsetRef.current + 2
 
-      if (replaySource === 'custom' && customFlows.length > 0) {
+      const activeFlows = persistedSim.customFlows.length > 0 ? persistedSim.customFlows : customFlows
+      if (replaySource === 'custom' && activeFlows.length > 0) {
         const start = offsetRef.current
-        if (start >= customFlows.length) {
+        if (start >= activeFlows.length) {
           offsetRef.current = 0
           setReplayOffset(0)
           setReplayState('stopped')
-          setSoarNotice(`Completed replay of all ${customFlows.length} rows.`)
+          setSoarNotice(`Completed replay of all ${activeFlows.length} rows.`)
           return
         }
-        const batch = customFlows.slice(start, start + 2)
+        const batch = activeFlows.slice(start, start + 2)
         nextOffset = start + batch.length
         events = await Promise.all(
           batch.map(async (row) => {
@@ -499,11 +501,15 @@ export default function DashboardPage() {
 
         <button
           type="button"
-          onClick={loadDashboard}
+          onClick={async () => {
+            setRefreshing(true)
+            await loadDashboard()
+            setTimeout(() => setRefreshing(false), 350)
+          }}
           className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:border-primary/40 hover:text-primary"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
+          <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin text-primary')} />
+          {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
       </PageHeader>
 
@@ -616,6 +622,8 @@ export default function DashboardPage() {
                       persistedSim.timer = null
                     }
                     setReplayState('stopped')
+                    persistedSim.customFlows = parsed
+                    persistedSim.customFileName = file.name
                     setCustomFlows(parsed)
                     setCustomFileName(file.name)
                     setReplaySource('custom')
@@ -777,6 +785,27 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {customFlows.length > 0 && (
+          <div className="mt-3 space-y-1.5 border-t border-white/[0.06] pt-2.5">
+            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>
+                Replay Progress: <span className="text-white">{Math.min(replayOffset, customFlows.length)}</span> /{' '}
+                {customFlows.length} rows
+              </span>
+              <span className="text-sky-400">
+                {Math.round((Math.min(replayOffset, customFlows.length) / customFlows.length) * 100)}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all duration-300"
+                style={{
+                  width: `${Math.round((Math.min(replayOffset, customFlows.length) / customFlows.length) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
         {replayFeed.length > 0 && (
           <div className="mt-3 grid gap-2 border-t border-white/[0.06] pt-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {replayFeed.slice(0, 4).map((ev) => (
@@ -1082,6 +1111,93 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Dataset Telemetry: Top Targeted Ports + Live Packet Rate */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-white/[0.08] bg-[#111114] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-semibold text-white">Top Targeted Destination Ports</span>
+            <span className="font-mono text-[10px] text-slate-400">CIC-IDS2017</span>
+          </div>
+          {(() => {
+            const counts: Record<string, number> = {}
+            for (const t of data?.recent_threats || []) {
+              const cat = t.threat_category
+              const p =
+                cat === 'BruteForce'
+                  ? '22 (SSH)'
+                  : cat === 'WebAttack'
+                    ? '443 (HTTPS)'
+                    : cat === 'PortScan'
+                      ? '1024 (Scan)'
+                      : cat === 'Botnet'
+                        ? '8080 (C2)'
+                        : '80 (HTTP)'
+              counts[p] = (counts[p] || 0) + 1
+            }
+            const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4)
+            const maxC = entries[0]?.[1] || 1
+            if (entries.length === 0) {
+              return <p className="text-xs text-slate-500">Run simulation to populate targeted ports.</p>
+            }
+            return (
+              <div className="space-y-2">
+                {entries.map(([port, cnt]) => (
+                  <div key={port} className="space-y-1">
+                    <div className="flex justify-between font-mono text-[11px]">
+                      <span className="text-slate-200">{port}</span>
+                      <span className="text-sky-400">{cnt}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                      <div
+                        className="h-full rounded-full bg-sky-400 transition-all"
+                        style={{ width: `${Math.round((cnt / maxC) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          })()}
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#111114] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-semibold text-white">Live Flow Throughput</span>
+            <span className="font-mono text-[10px] text-emerald-400">
+              {replayState === 'running' ? 'ACTIVE' : 'IDLE'}
+            </span>
+          </div>
+          {(() => {
+            const sample = customFlows.slice(Math.max(0, replayOffset - 2), Math.max(2, replayOffset))
+            const avgPkts =
+              sample.length > 0
+                ? Math.round(sample.reduce((acc, r) => acc + Number(r.packet_count || 0), 0) / sample.length)
+                : 0
+            const avgBytes =
+              sample.length > 0
+                ? Math.round(
+                    sample.reduce((acc, r) => acc + Number(r.bytes_sent || 0) + Number(r.bytes_received || 0), 0) /
+                      sample.length,
+                  )
+                : 0
+            return (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg border border-white/[0.06] bg-[#0B0B0E] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Avg Packets / Flow</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-white tabular-nums">{avgPkts}</div>
+                </div>
+                <div className="rounded-lg border border-white/[0.06] bg-[#0B0B0E] p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Avg Bytes / Flow</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-violet-300 tabular-nums">
+                    {avgBytes.toLocaleString()} B
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
         </div>
       </div>
 

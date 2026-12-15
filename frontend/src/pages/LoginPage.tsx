@@ -87,6 +87,15 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [failedAttempts, setFailedAttempts] = useState<number>(0)
   const [lockoutSeconds, setLockoutSeconds] = useState<number>(0)
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotStep, setForgotStep] = useState<'email' | 'code'>('email')
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotCode, setForgotCode] = useState('')
+  const [forgotNewPw, setForgotNewPw] = useState('')
+  const [forgotShowPw, setForgotShowPw] = useState(false)
+  const [forgotMsg, setForgotMsg] = useState('')
+  const [forgotErr, setForgotErr] = useState('')
+  const [forgotLoading, setForgotLoading] = useState(false)
 
   useEffect(() => {
     if (lockoutSeconds <= 0) return
@@ -418,13 +427,30 @@ export default function LoginPage() {
                   <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Password
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="text-xs font-medium text-primary hover:underline"
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotEmail(form.email)
+                        setForgotCode('')
+                        setForgotNewPw('')
+                        setForgotStep('email')
+                        setForgotErr('')
+                        setForgotMsg('')
+                        setForgotOpen(true)
+                      }}
+                      className="text-xs font-medium text-slate-400 hover:text-sky-400 hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
                 </div>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -522,6 +548,136 @@ export default function LoginPage() {
           </div>
         </motion.div>
       </main>
+      {forgotOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111114] p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-white">Reset Password</h2>
+              <button
+                type="button"
+                onClick={() => setForgotOpen(false)}
+                className="text-xs text-slate-400 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+            {forgotErr && (
+              <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                {forgotErr}
+              </div>
+            )}
+            {forgotMsg && (
+              <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                {forgotMsg}
+              </div>
+            )}
+            {forgotStep === 'email' ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  setForgotErr('')
+                  setForgotLoading(true)
+                  try {
+                    const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ email: forgotEmail.trim() }),
+                    })
+                    const d = await res.json()
+                    if (!res.ok) throw new Error(d.detail || 'Failed to send code')
+                    setForgotMsg('6-digit reset code sent to your email.')
+                    setForgotStep('code')
+                  } catch (err) {
+                    setForgotErr(err instanceof Error ? err.message : 'Failed to send code')
+                  } finally {
+                    setForgotLoading(false)
+                  }
+                }}
+                className="mt-4 space-y-3"
+              >
+                <input
+                  type="email"
+                  required
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="Enter your account email"
+                  className="w-full rounded-xl border border-border bg-sidebar px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-primary focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="w-full rounded-xl bg-sky-500 py-2.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                >
+                  {forgotLoading ? 'Sending…' : 'Send Reset Code'}
+                </button>
+              </form>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  setForgotErr('')
+                  setForgotLoading(true)
+                  try {
+                    const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        email: forgotEmail.trim(),
+                        code: forgotCode.trim(),
+                        new_password: forgotNewPw,
+                      }),
+                    })
+                    const d = await res.json()
+                    if (!res.ok) throw new Error(d.detail || 'Reset failed')
+                    setForgotMsg('Password updated! You can now sign in.')
+                    setTimeout(() => setForgotOpen(false), 1200)
+                  } catch (err) {
+                    setForgotErr(err instanceof Error ? err.message : 'Reset failed')
+                  } finally {
+                    setForgotLoading(false)
+                  }
+                }}
+                className="mt-4 space-y-3"
+              >
+                <input
+                  type="text"
+                  required
+                  value={forgotCode}
+                  onChange={(e) => setForgotCode(e.target.value)}
+                  placeholder="6-digit reset code"
+                  className="w-full rounded-xl border border-border bg-sidebar px-3 py-2.5 font-mono text-sm text-white placeholder-slate-500 focus:border-primary focus:outline-none"
+                />
+                <div className="relative">
+                  <input
+                    type={forgotShowPw ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={forgotNewPw}
+                    onChange={(e) => setForgotNewPw(e.target.value)}
+                    placeholder="Set your new password (min 8 chars)"
+                    className="w-full rounded-xl border border-border bg-sidebar py-2.5 pl-3 pr-14 text-sm text-white placeholder-slate-500 focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setForgotShowPw((p) => !p)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-primary hover:underline"
+                  >
+                    {forgotShowPw ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="w-full rounded-xl bg-violet-600 py-2.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
+                >
+                  {forgotLoading ? 'Resetting…' : 'Reset Password'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

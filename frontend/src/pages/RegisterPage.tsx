@@ -229,46 +229,6 @@ export default function RegisterPage() {
                     {showPassword ? 'Hide' : 'Show'}
                   </button>
                 </div>
-                {showSuggestPopover && (
-                  <div className="mt-2 rounded-xl border border-violet-500/30 bg-[#111116] p-3 shadow-2xl">
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span>Suggested Strong Password</span>
-                      <button
-                        type="button"
-                        onClick={() => setSuggestedPwd(generateStrongPassword())}
-                        className="text-sky-400 hover:underline"
-                      >
-                        Regenerate
-                      </button>
-                    </div>
-                    <div className="mt-1.5 rounded-lg border border-white/[0.08] bg-[#08080C] px-2.5 py-1.5 font-mono text-xs text-white">
-                      {suggestedPwd}
-                    </div>
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForm((prev) => ({ ...prev, password: suggestedPwd, confirmPassword: suggestedPwd }))
-                          setShowPassword(true)
-                          setShowSuggestPopover(false)
-                        }}
-                        className="flex-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500"
-                      >
-                        Use
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSuggestDismissed(true)
-                          setShowSuggestPopover(false)
-                        }}
-                        className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:text-white"
-                      >
-                        Dismiss
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -302,6 +262,46 @@ export default function RegisterPage() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              {showSuggestPopover && (
+                <div className="mt-2 rounded-xl border border-violet-500/30 bg-[#111116] p-3 shadow-2xl">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Suggested Strong Password</span>
+                    <button
+                      type="button"
+                      onClick={() => setSuggestedPwd(generateStrongPassword())}
+                      className="text-sky-400 hover:underline"
+                    >
+                      Regenerate
+                    </button>
+                  </div>
+                  <div className="mt-1.5 rounded-lg border border-white/[0.08] bg-[#08080C] px-2.5 py-1.5 font-mono text-xs text-white">
+                    {suggestedPwd}
+                  </div>
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm((prev) => ({ ...prev, password: suggestedPwd, confirmPassword: suggestedPwd }))
+                        setShowPassword(true)
+                        setShowSuggestPopover(false)
+                      }}
+                      className="flex-1 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500"
+                    >
+                      Use
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSuggestDismissed(true)
+                        setShowSuggestPopover(false)
+                      }}
+                      className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Confirm Password */}
