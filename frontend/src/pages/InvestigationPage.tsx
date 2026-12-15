@@ -184,7 +184,7 @@ export default function InvestigationPage() {
         >
           {threats.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.threat_category} · {t.source_ip} ({t.severity})
+              {t.threat_category} · {(() => { const p = String(t.source_ip || '').split('.'); return p.length === 4 ? `${p[0]}.${p[1]}.xx.xx` : t.source_ip })()} ({t.severity})
             </option>
           ))}
         </select>
@@ -197,6 +197,15 @@ export default function InvestigationPage() {
         >
           {running ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
           {running ? 'Running 7 Agents…' : investigation ? 'Re-Run Investigation' : 'Run 7-Agent Investigation'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          disabled={!investigation}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-primary/40 disabled:opacity-50"
+        >
+          Export Case PDF
         </button>
 
         <Link
@@ -212,6 +221,38 @@ export default function InvestigationPage() {
         <div className="flex items-center gap-2 rounded-xl border border-critical/30 bg-critical/10 px-4 py-3 text-xs text-red-200">
           <AlertTriangle className="h-4 w-4 shrink-0 text-critical" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {investigation && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-500/25 bg-[#0b0f19] px-5 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-4">
+            <div>
+              <span className="text-slate-400">Risk Score: </span>
+              <span className="font-mono font-bold text-rose-400">
+                {investigation.findings.risk_assessment?.risk_score ?? investigation.threat?.risk_score ?? 0}/100
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400">MITRE ATT&amp;CK: </span>
+              <span className="rounded bg-violet-500/15 px-2 py-0.5 font-mono font-semibold text-violet-300">
+                {investigation.findings.threat_intel?.technique_id || 'T1498'}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400">Category: </span>
+              <span className="font-semibold text-white">
+                {investigation.threat?.threat_category || 'Malicious Flow'}
+              </span>
+            </div>
+          </div>
+          <Link
+            to="/response"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            Contain Threat
+          </Link>
         </div>
       )}
 

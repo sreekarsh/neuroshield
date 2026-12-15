@@ -75,6 +75,14 @@ interface AgentStatusRow {
   last_execution: string | null
 }
 
+const maskIp = (ip: string): string => {
+  const parts = ip.split('.')
+  if (parts.length === 4) {
+    return `${parts[0]}.${parts[1]}.xx.xx`
+  }
+  return ip
+}
+
 interface ReplayEvent {
   prediction_id: string
   threat_id?: string | null
@@ -175,6 +183,7 @@ export default function DashboardPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [tablePage, setTablePage] = useState<number>(1)
   const [pageSize, setPageSize] = useState<15 | 30 | 50>(15)
+  const [isDraggingCsv, setIsDraggingCsv] = useState(false)
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -474,8 +483,61 @@ export default function DashboardPage() {
     },
   ]
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        setReplayState((prev) => (prev === 'running' ? 'paused' : 'running'))
+      } else if (e.key === 'r' || e.key === 'R') {
+        void loadDashboard()
+      } else if (e.key === 'c' || e.key === 'C') {
+        if (persistedSim.timer) {
+          clearTimeout(persistedSim.timer)
+          persistedSim.timer = null
+        }
+        setReplayState('stopped')
+        offsetRef.current = 0
+        setReplayOffset(0)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [loadDashboard])
+
   return (
-    <div className="relative space-y-4">
+    <div
+      className="relative space-y-4"
+      onDragOver={(e) => {
+        e.preventDefault()
+        if (!isDraggingCsv) setIsDraggingCsv(true)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setIsDraggingCsv(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        setIsDraggingCsv(false)
+        const file = e.dataTransfer.files?.[0]
+        if (!file || !file.name.endsWith('.csv')) return
+        const dt = new DataTransfer()
+        dt.items.add(file)
+        if (customFileRef.current) {
+          customFileRef.current.files = dt.files
+          customFileRef.current.dispatchEvent(new Event('change', { bubbles: true }))
+        }
+      }}
+    >
+      {isDraggingCsv && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm">
+          <div className="rounded-2xl border-2 border-dashed border-cyan-400/60 bg-[#0b0f19]/90 px-10 py-8 text-center shadow-2xl">
+            <Upload className="mx-auto h-8 w-8 text-cyan-400" />
+            <div className="mt-3 text-base font-semibold text-white">Drop CIC-IDS2017 CSV to Load</div>
+            <div className="mt-1 text-xs text-slate-400">Up to 500 rows will be parsed for live replay</div>
+          </div>
+        </div>
+      )}
       {/* Ambient Canvas Depth: subtle micro-dot grid */}
       <div
         aria-hidden="true"
@@ -489,6 +551,116 @@ export default function DashboardPage() {
         title="Security Operations Dashboard"
         subtitle="Real-time database telemetry, ML classification metrics, and simulated dataset replay"
       >
+        <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#0C0C0E]/80 p-1 text-xs backdrop-blur-md">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium',
+              customFlows.length > 0 ? 'border border-violet-500/30 bg-violet-600/20 text-violet-200' : 'text-zinc-400',
+            )}
+            title={customFileName ? `Active: ${customFileName} (${customFlows.length} flows)` : 'Upload a real CSV dataset to simulate'}
+          >
+            {customFlows.length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />}
+            <span>{customFileName ? customFileName.slice(0, 14) : 'No CSV loaded'}</span>
+            {customFlows.length > 0 && (
+              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                {customFlows.length} rows
+              </span>
+            )}
+            {customFlows.length > 0 && (
+              <button
+                type="button"
+                aria-label="Unload CSV"
+                title="Unload CSV"
+                onClick={() => {
+                  if (persistedSim.timer) {
+                    clearTimeout(persistedSim.timer)
+                    persistedSim.timer = null
+                  }
+                  setReplayState('stopped')
+                  persistedSim.customFlows = []
+                  persistedSim.customFileName = ''
+                  setCustomFlows([])
+                  setCustomFileName('')
+                  offsetRef.current = 0
+                  setReplayOffset(0)
+                  if (customFileRef.current) customFileRef.current.value = ''
+                }}
+                className="rounded p-0.5 text-violet-300/70 transition-colors hover:bg-violet-500/25 hover:text-white"
+              >
+                ×
+              </button>
+            )}
+          </span>
+          <input
+            ref={customFileRef}
+            type="file"
+            accept=".csv"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              const reader = new FileReader()
+              reader.onload = () => {
+                const text = typeof reader.result === 'string' ? reader.result : ''
+                const lines = text.trim().split(/\r?\n/)
+                if (lines.length < 2) return
+                const headers = lines[0].split(',').map((h) => h.trim())
+                const parsed = lines.slice(1, 501).map((line) => {
+                  const vals = line.split(',')
+                  const rawRow: Record<string, unknown> = {}
+                  headers.forEach((h, i) => {
+                    const raw = (vals[i] || '').trim()
+                    const num = Number(raw)
+                    rawRow[h] = raw !== '' && !Number.isNaN(num) ? num : raw
+                  })
+                  const numVal = (k: string, fallback = 0) => {
+                    const v = Number(rawRow[k])
+                    return Number.isFinite(v) ? v : fallback
+                  }
+                  const fwdPkts = numVal('Total Fwd Packets', 0)
+                  const bwdPkts = numVal('Total Backward Packets', 0)
+                  return {
+                    ...rawRow,
+                    source_ip: String(rawRow.source_ip || rawRow['Source IP'] || '192.168.10.50'),
+                    destination_ip: String(rawRow.destination_ip || rawRow['Destination IP'] || '10.0.4.18'),
+                    destination_port: numVal('destination_port', numVal('Destination Port', 80)),
+                    protocol: String(rawRow.protocol || rawRow['Protocol'] || 'TCP'),
+                    bytes_sent: numVal('bytes_sent', numVal('Total Length of Fwd Packets', 0)),
+                    bytes_received: numVal('bytes_received', numVal('Total Length of Bwd Packets', 0)),
+                    flow_duration: numVal('flow_duration', numVal('Flow Duration', 0) / 1_000_000),
+                    packet_count: numVal('packet_count', fwdPkts + bwdPkts),
+                    syn_flag_count: numVal('syn_flag_count', numVal('SYN Flag Count', 0)),
+                    active_time: numVal('active_time', numVal('Active Mean', 0) / 1_000_000),
+                  }
+                })
+                if (persistedSim.timer) {
+                  clearTimeout(persistedSim.timer)
+                  persistedSim.timer = null
+                }
+                setReplayState('stopped')
+                persistedSim.customFlows = parsed
+                persistedSim.customFileName = file.name
+                setCustomFlows(parsed)
+                setCustomFileName(file.name)
+                setReplaySource('custom')
+                offsetRef.current = 0
+                setReplayOffset(0)
+                setSoarNotice(`Loaded ${parsed.length} rows from ${file.name} for live replay.`)
+              }
+              reader.readAsText(file.slice(0, 512 * 1024))
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => customFileRef.current?.click()}
+            className="inline-flex items-center gap-1 rounded border border-white/10 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
+            title="Upload real CSV dataset for replay"
+          >
+            <Upload className="h-3 w-3" />
+            <span>Upload</span>
+          </button>
+        </div>
+
         <select
           value={range}
           onChange={(e) => setRange(e.target.value as '24h' | '7d' | '30d')}
@@ -564,87 +736,6 @@ export default function DashboardPage() {
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Real CSV Dataset Loader */}
-            <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0C0C0E] p-1 text-xs">
-              <span
-                className={cn(
-                  'rounded px-2.5 py-1 font-medium',
-                  customFlows.length > 0 ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30' : 'text-zinc-400',
-                )}
-                title={customFileName ? `Active: ${customFileName} (${customFlows.length} flows)` : 'Upload a real CSV dataset to simulate'}
-              >
-                {customFileName ? customFileName.slice(0, 14) : 'No CSV loaded'}
-              </span>
-              <input
-                ref={customFileRef}
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (!file) return
-                  const reader = new FileReader()
-                  reader.onload = () => {
-                    const text = typeof reader.result === 'string' ? reader.result : ''
-                    const lines = text.trim().split(/\r?\n/)
-                    if (lines.length < 2) return
-                    const headers = lines[0].split(',').map((h) => h.trim())
-                    const parsed = lines.slice(1, 501).map((line) => {
-                      const vals = line.split(',')
-                      const rawRow: Record<string, unknown> = {}
-                      headers.forEach((h, i) => {
-                        const raw = (vals[i] || '').trim()
-                        const num = Number(raw)
-                        rawRow[h] = raw !== '' && !Number.isNaN(num) ? num : raw
-                      })
-                      // Map CIC-IDS2017 columns to /api/predict schema if present
-                      const numVal = (k: string, fallback = 0) => {
-                        const v = Number(rawRow[k])
-                        return Number.isFinite(v) ? v : fallback
-                      }
-                      const fwdPkts = numVal('Total Fwd Packets', 0)
-                      const bwdPkts = numVal('Total Backward Packets', 0)
-                      return {
-                        ...rawRow,
-                        source_ip: String(rawRow.source_ip || rawRow['Source IP'] || '192.168.10.50'),
-                        destination_ip: String(rawRow.destination_ip || rawRow['Destination IP'] || '10.0.4.18'),
-                        destination_port: numVal('destination_port', numVal('Destination Port', 80)),
-                        protocol: String(rawRow.protocol || rawRow['Protocol'] || 'TCP'),
-                        bytes_sent: numVal('bytes_sent', numVal('Total Length of Fwd Packets', 0)),
-                        bytes_received: numVal('bytes_received', numVal('Total Length of Bwd Packets', 0)),
-                        flow_duration: numVal('flow_duration', numVal('Flow Duration', 0) / 1_000_000),
-                        packet_count: numVal('packet_count', fwdPkts + bwdPkts),
-                        syn_flag_count: numVal('syn_flag_count', numVal('SYN Flag Count', 0)),
-                        active_time: numVal('active_time', numVal('Active Mean', 0) / 1_000_000),
-                      }
-                    })
-                    if (persistedSim.timer) {
-                      clearTimeout(persistedSim.timer)
-                      persistedSim.timer = null
-                    }
-                    setReplayState('stopped')
-                    persistedSim.customFlows = parsed
-                    persistedSim.customFileName = file.name
-                    setCustomFlows(parsed)
-                    setCustomFileName(file.name)
-                    setReplaySource('custom')
-                    offsetRef.current = 0
-                    setReplayOffset(0)
-                    setSoarNotice(`Loaded ${parsed.length} rows from ${file.name} for live replay.`)
-                  }
-                  reader.readAsText(file.slice(0, 512 * 1024))
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => customFileRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded border border-white/10 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
-                title="Upload real CSV dataset for replay"
-              >
-                <Upload className="h-3 w-3" />
-                <span>Upload</span>
-              </button>
-            </div>
-
             {/* Auto-Contain SOAR-Lite Toggle */}
             <button
               type="button"
@@ -825,7 +916,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <div className="mt-1 truncate font-mono text-[11px] tabular-nums text-muted-foreground">
-                  {ev.source_ip} → {ev.destination_ip} ({ev.protocol})
+                  {maskIp(ev.source_ip)} → {maskIp(ev.destination_ip)} ({ev.protocol})
                 </div>
               </div>
             ))}
@@ -911,7 +1002,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="h-52">
-            {data && data.activity_series.length > 0 ? (
+            {data && data.activity_series.length >= 2 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.activity_series} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
@@ -973,7 +1064,18 @@ export default function DashboardPage() {
               </ResponsiveContainer>
             ) : (
               <div className="grid h-full place-items-center text-xs text-muted-foreground">
-                Analyze a flow or start Dataset Replay to populate time-series telemetry.
+              <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+                <div className="relative flex h-12 w-12 items-center justify-center">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-violet-500/20" />
+                  <span className="relative grid h-10 w-10 place-items-center rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-400">
+                    <Activity className="h-5 w-5 animate-pulse" />
+                  </span>
+                </div>
+                <div className="text-xs text-slate-400">
+                  Analyze a flow or start <span className="font-medium text-sky-400">Dataset Replay</span> to populate
+                  time-series telemetry.
+                </div>
+              </div>
               </div>
             )}
           </div>
@@ -992,8 +1094,8 @@ export default function DashboardPage() {
 
           <div className="grid gap-4 sm:grid-cols-12">
             {/* Donut + Right-side Legend */}
-            <div className="flex items-center gap-3 sm:col-span-7">
-              <div className="h-48 w-36 shrink-0">
+            <div className="flex items-center gap-4 sm:col-span-7">
+              <div className="h-48 w-32 shrink-0">
                 {data && data.threat_distribution.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -1021,44 +1123,70 @@ export default function DashboardPage() {
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex h-full w-full flex-col justify-center gap-2.5 px-2">
-                    {[
-                      { label: 'DDoS', w: '65%' },
-                      { label: 'PortScan', w: '42%' },
-                      { label: 'BruteForce', w: '28%' },
-                    ].map((bar) => (
-                      <div key={bar.label} className="space-y-1">
-                        <div className="flex justify-between text-[11px] text-zinc-500">
-                          <span>{bar.label}</span>
-                          <span className="font-mono tabular-nums">0%</span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-zinc-900">
-                          <div className="h-1.5 rounded-full bg-zinc-800" style={{ width: bar.w }} />
-                        </div>
-                      </div>
-                    ))}
+                  <div className="relative h-full w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={[{ name: 'No threats', count: 1 }]}
+                          dataKey="count"
+                          nameKey="name"
+                          innerRadius={36}
+                          outerRadius={58}
+                          stroke="none"
+                          fill="#1e293b"
+                          isAnimationActive={false}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-mono text-lg font-semibold tabular-nums text-zinc-200">0</span>
+                      <span className="text-[9px] font-medium tracking-wider uppercase text-zinc-500">
+                        Threats
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
 
-              <div className="min-w-0 flex-1 space-y-1.5 text-xs">
-                {(data?.threat_distribution || []).map((item, idx) => {
-                  const pct = totalThreatsInDonut > 0 ? Math.round((item.count / totalThreatsInDonut) * 100) : 0
-                  return (
+              <div className="min-w-0 flex-1 max-w-[175px] space-y-1.5 text-xs">
+                {data && data.threat_distribution.length > 0 ? (
+                  data.threat_distribution.map((item, idx) => {
+                    const pct = totalThreatsInDonut > 0 ? Math.round((item.count / totalThreatsInDonut) * 100) : 0
+                    return (
+                      <div key={item.name} className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                          />
+                          <span className="text-slate-300">{item.name}</span>
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {item.count} ({pct}%)
+                        </span>
+                      </div>
+                    )
+                  })
+                ) : (
+                  [
+                    { name: 'DDoS', color: '#22D3EE' },
+                    { name: 'PortScan', color: '#A78BFA' },
+                    { name: 'BruteForce', color: '#F43F5E' },
+                  ].map((item) => (
                     <div key={item.name} className="flex items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                          className="h-2 w-2 shrink-0 rounded-full opacity-60"
+                          style={{ backgroundColor: item.color }}
                         />
-                        <span className="truncate text-slate-300">{item.name}</span>
+                        <span className="text-slate-400">{item.name}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-                        {item.count} ({pct}%)
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-500">
+                        0 (0%)
                       </span>
                     </div>
-                  )
-                })}
+                  ))
+                )}
               </div>
             </div>
 
@@ -1093,17 +1221,20 @@ export default function DashboardPage() {
               ) : (
                 <div className="flex h-full w-full flex-col justify-center gap-2.5 px-2">
                   {[
-                    { label: 'Critical', w: '50%' },
-                    { label: 'High', w: '35%' },
-                    { label: 'Medium', w: '20%' },
+                    { label: 'Critical', w: '50%', barClass: 'bg-rose-500/45', dotClass: 'bg-rose-400/70' },
+                    { label: 'High', w: '35%', barClass: 'bg-amber-500/45', dotClass: 'bg-amber-400/70' },
+                    { label: 'Medium', w: '20%', barClass: 'bg-cyan-500/45', dotClass: 'bg-cyan-400/70' },
                   ].map((bar) => (
                     <div key={bar.label} className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-zinc-500">
-                        <span>{bar.label}</span>
-                        <span className="font-mono tabular-nums">0</span>
+                      <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                        <span className="flex items-center gap-1.5">
+                          <span className={`h-1.5 w-1.5 rounded-full ${bar.dotClass}`} />
+                          {bar.label}
+                        </span>
+                        <span className="font-mono tabular-nums text-zinc-500">0</span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-zinc-900">
-                        <div className="h-1.5 rounded-full bg-zinc-800" style={{ width: bar.w }} />
+                        <div className={`h-1.5 rounded-full ${bar.barClass}`} style={{ width: bar.w }} />
                       </div>
                     </div>
                   ))}
@@ -1140,7 +1271,27 @@ export default function DashboardPage() {
             const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4)
             const maxC = entries[0]?.[1] || 1
             if (entries.length === 0) {
-              return <p className="text-xs text-slate-500">Run simulation to populate targeted ports.</p>
+              return (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {[
+                    { port: '443', proto: 'HTTPS' },
+                    { port: '80', proto: 'HTTP' },
+                    { port: '22', proto: 'SSH' },
+                  ].map((p) => (
+                    <div key={p.port} className="rounded-lg border border-white/[0.06] bg-[#0B0B0E] p-3">
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500">
+                        {p.port} · {p.proto}
+                      </div>
+                      <div className="mt-1 font-mono text-sm font-semibold text-zinc-500 tabular-nums">
+                        0 flows
+                      </div>
+                      <div className="mt-2 h-1 w-full rounded-full bg-zinc-900">
+                        <div className="h-1 w-0 rounded-full bg-cyan-500/50 transition-all" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
             }
             return (
               <div className="space-y-2">
@@ -1171,7 +1322,10 @@ export default function DashboardPage() {
             </span>
           </div>
           {(() => {
-            const sample = customFlows.slice(Math.max(0, replayOffset - 2), Math.max(2, replayOffset))
+            const sample =
+              replayOffset > 0
+                ? customFlows.slice(Math.max(0, replayOffset - 2), replayOffset)
+                : []
             const avgPkts =
               sample.length > 0
                 ? Math.round(sample.reduce((acc, r) => acc + Number(r.packet_count || 0), 0) / sample.length)
@@ -1493,7 +1647,7 @@ export default function DashboardPage() {
                               {formatRelTime(t.created_at, idx)}
                             </td>
                             <td className="px-3 py-2.5 font-mono tabular-nums text-zinc-200">
-                              {t.source_ip} → {t.destination_ip}
+                              {maskIp(t.source_ip)} → {maskIp(t.destination_ip)}
                               <span className="text-zinc-500">{portHint(t.threat_category)}</span>
                             </td>
                             <td className="px-3 py-2.5 font-medium text-zinc-100">{t.threat_category}</td>

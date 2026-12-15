@@ -38,6 +38,7 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(String(32), nullable=False, default="user", index=True)  # admin | user
     status = Column(String(32), nullable=False, default="Active")  # Active | Suspended | Invited
+    preferences_json = Column(JSON, nullable=True)
     last_login_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
 

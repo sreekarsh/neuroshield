@@ -20,6 +20,8 @@ interface PredictionSummary {
   prediction_id: string
   source_ip: string
   destination_ip: string
+  destination_port?: number
+  protocol?: string
   threat_category: string
   confidence_score: number
   is_malicious: boolean
@@ -66,7 +68,7 @@ export default function ExplainableAIDashboard() {
 
   useEffect(() => {
     Promise.all([
-      apiFetch<PredictionSummary[]>('/api/predictions?limit=25'),
+      apiFetch<PredictionSummary[]>('/api/predictions?limit=100'),
       apiFetch<{ global_shap: GlobalFeature[] }>('/api/explanations/global'),
     ])
       .then(([preds, glob]) => {
@@ -109,11 +111,11 @@ export default function ExplainableAIDashboard() {
         {localExp && (
           <button
             type="button"
-            onClick={exportExplanationJson}
+            onClick={() => window.print()}
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:border-primary/40"
           >
             <Download className="h-3.5 w-3.5" />
-            Export SHAP JSON
+            Export SHAP PDF
           </button>
         )}
       </PageHeader>
@@ -157,11 +159,11 @@ export default function ExplainableAIDashboard() {
                   </span>
                 </div>
                 <div className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
-                  {pred.source_ip} → {pred.destination_ip}
+                  Port {pred.destination_port ?? 443} · {pred.protocol || 'TCP'}
                 </div>
                 {pred.created_at && (
                   <div className="mt-1 font-mono text-[10px] text-slate-500">
-                    {new Date(pred.created_at).toLocaleString()}
+                    {new Date(pred.created_at.endsWith('Z') || pred.created_at.includes('+') ? pred.created_at : `${pred.created_at}Z`).toLocaleString()}
                   </div>
                 )}
               </button>

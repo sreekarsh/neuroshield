@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Bell,
   CheckCircle2,
   Download,
   Eye,
   KeyRound,
-  Link2,
   Palette,
   Shield,
   Trash2,
@@ -15,7 +14,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import { apiFetch } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-type SettingsTab = 'account' | 'security' | 'notifications' | 'appearance' | 'connected' | 'privacy'
+type SettingsTab = 'account' | 'security' | 'notifications' | 'appearance' | 'privacy'
 
 function ToggleRow({
   title,
@@ -111,22 +110,67 @@ export default function SettingsPage() {
   // Appearance
   const [theme, setTheme] = useState(() => localStorage.getItem('neuroshield_theme') || 'slate')
 
-  // Connected
-  const [googleConnected, setGoogleConnected] = useState(true)
-  const [githubConnected, setGithubConnected] = useState(false)
-  const [msConnected, setMsConnected] = useState(false)
-
   // Privacy
   const [profileVisible, setProfileVisible] = useState(true)
   const [activityStatus, setActivityStatus] = useState(true)
   const [shareUsage, setShareUsage] = useState(false)
+
+  // Export & Delete Account
+  const [exporting, setExporting] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [deletingAccount, setDeletingAccount] = useState(false)
+
+  const persistPreferences = async (patch: Record<string, unknown>, toast?: string) => {
+    try {
+      await apiFetch('/users/me/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ preferences: patch }),
+      })
+      if (toast) setNotice(toast)
+    } catch {
+      if (toast) setNotice(toast)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    apiFetch<{ preferences: Record<string, unknown> }>('/users/me/settings')
+      .then((res) => {
+        if (!active || !res?.preferences) return
+        const p = res.preferences
+        if (typeof p.mfaEnabled === 'boolean') {
+          setMfaEnabled(p.mfaEnabled)
+          localStorage.setItem('neuroshield_mfa', p.mfaEnabled ? '1' : '0')
+        }
+        if (typeof p.emailNotif === 'boolean') setEmailNotif(p.emailNotif)
+        if (typeof p.pushNotif === 'boolean') setPushNotif(p.pushNotif)
+        if (typeof p.inAppNotif === 'boolean') {
+          setInAppNotif(p.inAppNotif)
+          localStorage.setItem('neuroshield_inapp_notif', p.inAppNotif ? '1' : '0')
+        }
+        if (typeof p.quietHours === 'boolean') setQuietHours(p.quietHours)
+        if (typeof p.theme === 'string') {
+          setTheme(p.theme)
+          localStorage.setItem('neuroshield_theme', p.theme)
+          document.documentElement.dataset.theme = p.theme
+        }
+        if (typeof p.profileVisible === 'boolean') setProfileVisible(p.profileVisible)
+        if (typeof p.activityStatus === 'boolean') setActivityStatus(p.activityStatus)
+        if (typeof p.shareUsage === 'boolean') setShareUsage(p.shareUsage)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   const tabs: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
     { id: 'account', label: 'Account', icon: User },
     { id: 'security', label: 'Security', icon: Shield },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'appearance', label: 'Appearance', icon: Palette },
-    { id: 'connected', label: 'Connected', icon: Link2 },
     { id: 'privacy', label: 'Privacy', icon: Eye },
   ]
 
@@ -390,12 +434,6 @@ export default function SettingsPage() {
                     Verified
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-400">Connected Apps</span>
-                  <span className="font-mono text-zinc-200">
-                    {[googleConnected, githubConnected, msConnected].filter(Boolean).length}
-                  </span>
-                </div>
               </div>
             </div>
           </div>
@@ -524,10 +562,43 @@ export default function SettingsPage() {
             <h3 className="text-base font-semibold text-white">Notification Preferences</h3>
             <p className="text-xs text-zinc-400">Choose how you receive threat &amp; incident alerts</p>
           </div>
-          <ToggleRow title="Email Notifications" desc="Receive critical threat summaries via email" checked={emailNotif} onChange={setEmailNotif} />
-          <ToggleRow title="Push Notifications" desc="Receive browser push alerts for high-risk flows" checked={pushNotif} onChange={setPushNotif} />
-          <ToggleRow title="In-App Notifications" desc="Show live alerts in the top notification bell" checked={inAppNotif} onChange={setInAppNotif} />
-          <ToggleRow title="Quiet Hours" desc="Mute non-critical alerts during off-shift hours" checked={quietHours} onChange={setQuietHours} />
+          <ToggleRow
+            title="Email Notifications"
+            desc="Receive critical threat summaries via email"
+            checked={emailNotif}
+            onChange={(next) => {
+              setEmailNotif(next)
+              void persistPreferences({ emailNotif: next }, 'Notification preferences saved.')
+            }}
+          />
+          <ToggleRow
+            title="Push Notifications"
+            desc="Receive browser push alerts for high-risk flows"
+            checked={pushNotif}
+            onChange={(next) => {
+              setPushNotif(next)
+              void persistPreferences({ pushNotif: next }, 'Notification preferences saved.')
+            }}
+          />
+          <ToggleRow
+            title="In-App Notifications"
+            desc="Show live alerts in the top notification bell"
+            checked={inAppNotif}
+            onChange={(next) => {
+              setInAppNotif(next)
+              localStorage.setItem('neuroshield_inapp_notif', next ? '1' : '0')
+              void persistPreferences({ inAppNotif: next }, 'Notification preferences saved.')
+            }}
+          />
+          <ToggleRow
+            title="Quiet Hours"
+            desc="Mute non-critical alerts during off-shift hours"
+            checked={quietHours}
+            onChange={(next) => {
+              setQuietHours(next)
+              void persistPreferences({ quietHours: next }, 'Notification preferences saved.')
+            }}
+          />
         </div>
       )}
 
@@ -549,7 +620,7 @@ export default function SettingsPage() {
                   setTheme(t.id)
                   localStorage.setItem('neuroshield_theme', t.id)
                   document.documentElement.dataset.theme = t.id
-                  setNotice(`Theme switched to ${t.label}.`)
+                  void persistPreferences({ theme: t.id }, `Theme switched to ${t.label}.`)
                 }}
                 className={cn(
                   'rounded-xl border p-4 text-left text-xs font-semibold transition-colors',
@@ -565,76 +636,70 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* 5. Connected */}
-      {tab === 'connected' && (
-        <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#111114] p-6">
-          <div className="mb-2">
-            <h3 className="text-base font-semibold text-white">Connected Accounts</h3>
-            <p className="text-xs text-zinc-400">Link external identity providers for SSO</p>
-          </div>
-          {[
-            { name: 'Google', sub: email, state: googleConnected, set: setGoogleConnected },
-            { name: 'GitHub', sub: 'Not connected', state: githubConnected, set: setGithubConnected },
-            { name: 'Microsoft', sub: 'Not connected', state: msConnected, set: setMsConnected },
-          ].map((acc) => (
-            <div key={acc.name} className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#0A0A0E] px-4 py-3">
-              <div>
-                <div className="text-sm font-semibold text-white">{acc.name}</div>
-                <div className="text-xs text-zinc-400">{acc.state ? acc.sub : 'Not connected'}</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => acc.set(!acc.state)}
-                className={cn(
-                  'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors',
-                  acc.state
-                    ? 'border border-white/10 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
-                    : 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white',
-                )}
-              >
-                {acc.state ? 'Disconnect' : '+ Connect'}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* 6. Privacy */}
+      {/* 5. Privacy */}
       {tab === 'privacy' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#111114] p-6">
             <h3 className="text-base font-semibold text-white">Privacy Settings</h3>
-            <ToggleRow title="Profile Visibility" desc="Make your analyst profile visible to team members" checked={profileVisible} onChange={setProfileVisible} />
-            <ToggleRow title="Activity Status" desc="Show when you are active in the SOC" checked={activityStatus} onChange={setActivityStatus} />
-            <ToggleRow title="Share Usage Data" desc="Help improve detection models with anonymized telemetry" checked={shareUsage} onChange={setShareUsage} />
+            <ToggleRow
+              title="Profile Visibility"
+              desc="Make your analyst profile visible to team members"
+              checked={profileVisible}
+              onChange={(next) => {
+                setProfileVisible(next)
+                void persistPreferences({ profileVisible: next }, 'Privacy settings saved.')
+              }}
+            />
+            <ToggleRow
+              title="Activity Status"
+              desc="Show when you are active in the SOC"
+              checked={activityStatus}
+              onChange={(next) => {
+                setActivityStatus(next)
+                void persistPreferences({ activityStatus: next }, 'Privacy settings saved.')
+              }}
+            />
+            <ToggleRow
+              title="Share Usage Data"
+              desc="Help improve detection models with anonymized telemetry"
+              checked={shareUsage}
+              onChange={(next) => {
+                setShareUsage(next)
+                void persistPreferences({ shareUsage: next }, 'Privacy settings saved.')
+              }}
+            />
           </div>
 
           <div className="space-y-4 rounded-xl border border-white/[0.08] bg-[#111114] p-6">
             <h3 className="text-base font-semibold text-white">Data Management</h3>
             <div className="rounded-xl border border-white/[0.07] bg-[#0A0A0E] p-4">
               <div className="text-sm font-semibold text-white">Export All Data</div>
-              <p className="mt-1 text-xs text-zinc-400">Download a JSON archive of your local preferences &amp; vault.</p>
+              <p className="mt-1 text-xs text-zinc-400">Download a JSON archive of your profile, preferences &amp; vault snapshots.</p>
               <button
                 type="button"
-                onClick={() => {
-                  const payload = {
-                    exportedAt: new Date().toISOString(),
-                    profile: { fullName, email, jobTitle, department, phone, location },
-                    preferences: { theme, emailNotif, pushNotif, inAppNotif, quietHours, profileVisible, activityStatus, shareUsage },
+                disabled={exporting}
+                onClick={async () => {
+                  setExporting(true)
+                  try {
+                    const payload = await apiFetch<Record<string, unknown>>('/users/me/export')
+                    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = 'neuroshield-account-export.json'
+                    a.click()
+                    URL.revokeObjectURL(url)
+                    setNotice('Account & vault data exported as JSON.')
+                  } catch {
+                    setNotice('Failed to export account data.')
+                  } finally {
+                    setExporting(false)
                   }
-                  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = 'neuroshield-account-export.json'
-                  a.click()
-                  URL.revokeObjectURL(url)
-                  setNotice('Account data exported as JSON.')
                 }}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
-                Request Export
+                {exporting ? 'Exporting...' : 'Request Export'}
               </button>
             </div>
             <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.05] p-4">
@@ -642,11 +707,66 @@ export default function SettingsPage() {
               <p className="mt-1 text-xs text-zinc-400">Permanently delete your account and associated data.</p>
               <button
                 type="button"
-                onClick={() => setNotice('Account deletion requires administrator confirmation.')}
+                onClick={() => {
+                  setDeletePassword('')
+                  setDeleteError('')
+                  setShowDeleteModal(true)
+                }}
                 className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete Account
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-rose-500/30 bg-[#111114] p-6 shadow-2xl">
+            <h3 className="text-base font-semibold text-rose-400">Confirm Account Deletion</h3>
+            <p className="mt-1.5 text-xs text-zinc-400">
+              This action is permanent and cannot be undone. Enter your current password to delete your account.
+            </p>
+            <input
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Enter your password"
+              className="mt-4 w-full rounded-lg border border-white/10 bg-[#0A0A0E] px-3 py-2 text-sm text-white outline-none focus:border-rose-500/60"
+            />
+            {deleteError && <p className="mt-2 text-xs text-rose-400">{deleteError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                className="rounded-lg border border-white/10 bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingAccount || !deletePassword}
+                onClick={async () => {
+                  setDeletingAccount(true)
+                  setDeleteError('')
+                  try {
+                    await apiFetch('/users/me', {
+                      method: 'DELETE',
+                      body: JSON.stringify({ password: deletePassword }),
+                    })
+                    localStorage.removeItem('token')
+                    localStorage.removeItem('user')
+                    window.location.href = '/login'
+                  } catch (err) {
+                    setDeleteError(err instanceof Error ? err.message : 'Invalid password')
+                    setDeletingAccount(false)
+                  }
+                }}
+                className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                {deletingAccount ? 'Deleting...' : 'Permanently Delete'}
               </button>
             </div>
           </div>

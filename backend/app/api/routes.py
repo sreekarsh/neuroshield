@@ -361,6 +361,81 @@ def update_current_user_profile(
     )
 
 
+@router.get("/users/me/settings")
+def get_user_settings(current_user: User = Depends(get_current_user)):
+    return {"preferences": dict(current_user.preferences_json or {})}
+
+
+@router.put("/users/me/settings")
+def update_user_settings(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    incoming = payload.get("preferences") if isinstance(payload.get("preferences"), dict) else payload
+    if not isinstance(incoming, dict):
+        raise HTTPException(status_code=400, detail="Invalid preferences payload")
+    merged = dict(current_user.preferences_json or {})
+    merged.update(incoming)
+    current_user.preferences_json = merged
+    _audit(db, current_user.email, "settings.update", "user", current_user.id, current_user.id)
+    db.commit()
+    db.refresh(current_user)
+    return {"preferences": dict(current_user.preferences_json or {})}
+
+
+@router.get("/users/me/export")
+def export_user_data(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    vault_rows = (
+        db.query(SimulationVault)
+        .filter(SimulationVault.user_id == current_user.id)
+        .order_by(SimulationVault.created_at.desc())
+        .all()
+    )
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "profile": {
+            "id": current_user.id,
+            "email": current_user.email,
+            "name": current_user.name,
+            "role": current_user.role,
+            "status": current_user.status,
+            "created_at": current_user.created_at.isoformat(),
+        },
+        "preferences": dict(current_user.preferences_json or {}),
+        "vault_snapshots": [
+            {
+                "id": v.id,
+                "name": v.name,
+                "total_flows": v.total_flows,
+                "malicious_flows": v.malicious_flows,
+                "avg_latency_ms": v.avg_latency_ms,
+                "sha256_hash": v.sha256_hash,
+                "created_at": v.created_at.isoformat(),
+            }
+            for v in vault_rows
+        ],
+    }
+
+
+@router.delete("/users/me")
+def delete_current_user(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    password = str(payload.get("password") or "")
+    if not password or not verify_password(password, current_user.hashed_password):
+        raise HTTPException(status_code=403, detail="Invalid password confirmation")
+    _audit(db, current_user.email, "account.delete", "user", current_user.id, current_user.id)
+    db.delete(current_user)
+    db.commit()
+    return {"status": "deleted"}
+
+
 @router.post("/auth/change-password")
 def change_password(
     payload: PasswordChangeRequest,

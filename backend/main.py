@@ -20,6 +20,9 @@ def _ensure_schema_columns() -> None:
         if "avatar_url" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE users ADD COLUMN avatar_url TEXT"))
+        if "preferences_json" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN preferences_json JSON"))
 
 
 @asynccontextmanager
