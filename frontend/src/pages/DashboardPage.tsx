@@ -536,7 +536,7 @@ export default function DashboardPage() {
           <div className="rounded-2xl border-2 border-dashed border-cyan-400/60 bg-[#0b0f19]/90 px-10 py-8 text-center shadow-2xl">
             <Upload className="mx-auto h-8 w-8 text-cyan-400" />
             <div className="mt-3 text-base font-semibold text-white">Drop CIC-IDS2017 CSV to Load</div>
-            <div className="mt-1 text-xs text-slate-400">Up to 500 rows will be parsed for live replay</div>
+            <div className="mt-1 text-xs text-slate-400">Up to 2,000 rows will be parsed for live replay</div>
           </div>
         </div>
       )}
@@ -607,7 +607,7 @@ export default function DashboardPage() {
                 const lines = text.trim().split(/\r?\n/)
                 if (lines.length < 2) return
                 const headers = lines[0].split(',').map((h) => h.trim())
-                const parsed = lines.slice(1, 501).map((line) => {
+                const parsed = lines.slice(1, 2001).map((line) => {
                   const vals = line.split(',')
                   const rawRow: Record<string, unknown> = {}
                   headers.forEach((h, i) => {
@@ -649,7 +649,7 @@ export default function DashboardPage() {
                 setReplayOffset(0)
                 setSoarNotice(`Loaded ${parsed.length} rows from ${file.name} for live replay.`)
               }
-              reader.readAsText(file.slice(0, 512 * 1024))
+              reader.readAsText(file.slice(0, 2 * 1024 * 1024))
             }}
           />
           <button
