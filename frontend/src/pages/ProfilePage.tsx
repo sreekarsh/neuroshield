@@ -777,7 +777,7 @@ export default function ProfilePage() {
                           <span className="text-muted-foreground">({log.actor_email})</span>
                         </div>
                         <span className="font-mono text-[11px] text-muted-foreground">
-                          {new Date(log.created_at).toLocaleString()}
+                          {parseUtcDate(log.created_at)?.toLocaleString() || log.created_at}
                         </span>
                       </div>
                     ))

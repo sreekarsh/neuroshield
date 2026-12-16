@@ -525,16 +525,6 @@ export default function SettingsPage() {
               <h3 className="text-base font-semibold text-white">Multi-Factor Authentication</h3>
               <p className="text-xs text-zinc-400">Add extra security to your SOC account</p>
             </div>
-            <ToggleRow
-              title="Authenticator App (TOTP)"
-              desc="Require a 6-digit verification code on sign-in"
-              checked={mfaEnabled}
-              onChange={(v) => {
-                setMfaEnabled(v)
-                localStorage.setItem('neuroshield_mfa', v ? '1' : '0')
-                setNotice(`2FA ${v ? 'enabled' : 'disabled'}.`)
-              }}
-            />
             <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#0A0A0E] px-4 py-3.5">
               <div>
                 <div className="text-sm font-medium text-zinc-100">Active Sessions</div>

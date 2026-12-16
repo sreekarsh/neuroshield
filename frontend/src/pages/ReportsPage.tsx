@@ -97,6 +97,25 @@ export default function ReportsPage() {
         </div>
       )}
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-white/[0.08] bg-[#111114] p-4">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Total Reports</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-white tabular-nums">{reports.length}</div>
+        </div>
+        <div className="rounded-xl border border-cyan-500/20 bg-[#111114] p-4">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-cyan-300/80">PDF Forensic Reports</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-cyan-300 tabular-nums">
+            {reports.filter((r) => r.report_type === 'pdf').length}
+          </div>
+        </div>
+        <div className="rounded-xl border border-emerald-500/20 bg-[#111114] p-4">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-emerald-300/80">CSV Data Exports</div>
+          <div className="mt-1 font-mono text-2xl font-bold text-emerald-300 tabular-nums">
+            {reports.filter((r) => r.report_type === 'csv').length}
+          </div>
+        </div>
+      </div>
+
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-sidebar px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">

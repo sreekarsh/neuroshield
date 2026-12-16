@@ -205,8 +205,10 @@ export default function DashboardPage() {
           severity_distribution: [],
           recent_threats: [],
         })
+        window.dispatchEvent(new CustomEvent('neuroshield:threats-updated', { detail: { count: 0 } }))
       } else {
         setData(dash)
+        window.dispatchEvent(new CustomEvent('neuroshield:threats-updated', { detail: { count: dash.active_incidents ?? 0 } }))
       }
       setAgents(agentRes.agents || [])
     } catch (err) {
