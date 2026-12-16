@@ -25,6 +25,7 @@ def _parse_origins(raw: str | None) -> List[str]:
         "http://127.0.0.1:5173",
         "http://localhost:3000",
         "https://neuroshield-frontend.vercel.app",
+        "https://neuroshield-soc.vercel.app",
     ]
     if not raw:
         return defaults
