@@ -39,6 +39,7 @@ origins = [
     "http://localhost:5173",
     "http://localhost:3000",
     "https://neuroshield-frontend.vercel.app",
+    "https://neuroshield-soc.vercel.app",
 ]
 
 app.add_middleware(
